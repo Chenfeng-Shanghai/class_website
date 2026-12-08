@@ -29,17 +29,25 @@ function music_player_html(): string
 <script>
 (function () {
     var audio = document.getElementById('bgMusic');
-    var btn = document.getElementById('musicToggle');
+    var btn   = document.getElementById('musicToggle');
+    var bar   = document.getElementById('musicBar');
+    var fill  = document.getElementById('musicFill');
+    var thumb = document.getElementById('musicThumb');
+    var cur   = document.getElementById('musicCur');
+    var dur   = document.getElementById('musicDur');
+    var title = document.getElementById('musicTitle');
     if (!audio || !btn) return;
 
     var KEY = 'classsite:bgm';
     var state = { src: '', time: 0, intent: '' };
     try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 
-    // intent 只由用户操作决定：页面卸载时浏览器会强制暂停，不能据此判断
     var intent = state.intent || '';
     var sameTrack = function () { return !!audio.currentSrc && state.src === audio.currentSrc; };
-    var sync = function () { btn.classList.toggle('is-playing', !audio.paused); };
+    var sync = function () {
+        btn.classList.toggle('is-playing', !audio.paused);
+        document.getElementById('musicPlayer').classList.toggle('is-playing', !audio.paused);
+    };
     var save = function () {
         try {
             localStorage.setItem(KEY, JSON.stringify({
@@ -50,30 +58,94 @@ function music_player_html(): string
         } catch (e) {}
     };
 
-    audio.addEventListener('loadedmetadata', function () {
+    /* ---------- 进度条渲染 ---------- */
+    function fmt(sec) {
+        sec = Math.max(0, Math.floor(sec || 0));
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    function trackName() {
+        if (!audio.currentSrc) return '背景音乐';
+        var name = decodeURIComponent(audio.currentSrc.split('/').pop() || '');
+        return name.replace(/\.[^.]+$/, '').replace(/_/g, ' ') || '背景音乐';
+    }
+    function render() {
+        var d = audio.duration || 0;
+        var p = d > 0 ? Math.min(1, Math.max(0, audio.currentTime / d)) : 0;
+        fill.style.width = (p * 100) + '%';
+        thumb.style.left = (p * 100) + '%';
+        if (cur) cur.textContent = fmt(audio.currentTime);
+        if (dur) dur.textContent = fmt(d);
+        if (bar) bar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+    }
+    function seekToRatio(ratio) {
+        if (!audio.duration || !isFinite(audio.duration)) return;
+        ratio = Math.min(1, Math.max(0, ratio));
+        audio.currentTime = ratio * audio.duration;
+        render();
+        save();
+    }
+    function ratioFromEvent(e) {
+        var r = bar.getBoundingClientRect();
+        var x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+        return r.width ? x / r.width : 0;
+    }
+
+    if (bar) {
+        var dragging = false;
+        bar.addEventListener('pointerdown', function (e) {
+            dragging = true;
+            try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+            seekToRatio(ratioFromEvent(e));
+        });
+        bar.addEventListener('pointermove', function (e) { if (dragging) seekToRatio(ratioFromEvent(e)); });
+        bar.addEventListener('pointerup', function () { dragging = false; });
+        bar.addEventListener('pointercancel', function () { dragging = false; });
+        bar.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowLeft')  { seekToRatio((audio.currentTime - 5) / (audio.duration || 1)); e.preventDefault(); }
+            if (e.key === 'ArrowRight') { seekToRatio((audio.currentTime + 5) / (audio.duration || 1)); e.preventDefault(); }
+        });
+    }
+
+    /* ---------- 恢复播放位置 ---------- */
+    var metaDone = false;
+    function onMeta() {
+        if (metaDone) return;
+        metaDone = true;
         if (sameTrack() && state.time > 0.5 && state.time < audio.duration - 0.5) {
             audio.currentTime = state.time;
         }
+        if (title) title.textContent = trackName();
+        render();
         if (intent === 'play') {
-            // 之前是播放状态：续播
             audio.play().then(sync).catch(function () { markBlocked(); });
         } else if (intent === '') {
-            // 首次访问：先尝试自动播放，被浏览器拦截再提示
             audio.play().then(function () { intent = 'play'; save(); sync(); })
                         .catch(function () { markBlocked(); });
         }
         sync();
-    });
+    }
+    // 脚本可能在元数据已就绪后才执行，两种时机都要覆盖
+    if (audio.readyState >= 1) {
+        onMeta();
+    } else {
+        audio.addEventListener('loadedmetadata', onMeta, { once: true });
+    }
 
     var lastSec = -1;
     audio.addEventListener('timeupdate', function () {
+        render();
         var sec = Math.floor(audio.currentTime);
         if (sec !== lastSec) { lastSec = sec; save(); }
     });
     audio.addEventListener('play', sync);
     audio.addEventListener('pause', sync);
+    audio.addEventListener('durationchange', render);
     window.addEventListener('pagehide', save);
     window.addEventListener('beforeunload', save);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') save();
+    });
 
     btn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -87,7 +159,7 @@ function music_player_html(): string
         }
     });
 
-    // 换页后浏览器可能拦截自动续播：标记出来，任意交互立即恢复
+    /* ---------- 自动播放被拦时 ---------- */
     var blocked = false;
     var markBlocked = function () {
         blocked = true;
@@ -100,24 +172,32 @@ function music_player_html(): string
         btn.classList.remove('is-blocked');
         audio.play().then(function () { sync(); save(); }).catch(function () { markBlocked(); });
     };
-
-    if (intent === 'play') {
-        audio.play().catch(function () { if (intent === 'play') markBlocked(); });
-    }
-
     ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(function (ev) {
         window.addEventListener(ev, resume, { passive: true });
     });
 
-    document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'hidden') save();
-    });
+    render();
 })();
 </script>
 JS;
 
+    $bar = '<div class="music-bar" id="musicBar" role="slider" tabindex="0" aria-label="播放进度"'
+        . ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'
+        . '<div class="music-bar-fill" id="musicFill"></div>'
+        . '<div class="music-bar-thumb" id="musicThumb"></div>'
+        . '</div>';
+
+    $times = '<div class="music-times"><span id="musicCur">0:00</span><span id="musicDur">0:00</span></div>';
+
     return '<audio id="bgMusic" loop preload="auto"><source src="' . e($url) . '" type="audio/mpeg"></audio>'
-        . '<button id="musicToggle" class="music-toggle" type="button" title="背景音乐 开/关" aria-label="背景音乐">♪</button>'
+        . '<div class="music-player" id="musicPlayer">'
+        .   '<div class="music-row">'
+        .     '<button id="musicToggle" class="music-toggle" type="button" title="背景音乐 开/关" aria-label="背景音乐">♪</button>'
+        .     '<span class="music-title" id="musicTitle">背景音乐</span>'
+        .   '</div>'
+        .   $bar
+        .   $times
+        . '</div>'
         . $script;
 }
 
