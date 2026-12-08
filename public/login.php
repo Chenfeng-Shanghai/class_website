@@ -224,7 +224,7 @@ $conn->close();
 <div class="auth-card">
     <p class="eyebrow"><?= e(setting('site_name', '班级网')) ?></p>
     <h1><?= !empty($pending_bind_notice) ? '登录并绑定' : '登录' ?></h1>
-    <p class="auth-sub"><?= e(setting('site_tagline', '欢迎回来')) ?></p>
+    <p class="auth-sub"><?= e(tagline_text() !== '' ? tagline_text() : '欢迎回来') ?></p>
 
     <?php if (!empty($pending_bind_notice)): ?>
         <div class="bind-notice">

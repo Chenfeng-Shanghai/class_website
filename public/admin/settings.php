@@ -104,7 +104,7 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
         </label>
         <label class="field">
             <span>站点副标题</span>
-            <input type="text" name="site_tagline" value="<?= e($current['site_tagline']) ?>" placeholder="显示在导航栏站点名下方">
+            <input type="text" name="site_tagline" value="<?= e($current['site_tagline']) ?>" placeholder="显示在导航栏站点名下方，可用 {version} 表示当前版本号">
         </label>
         <label class="field field-wide">
             <span>首页公告条（留空则不显示）</span>

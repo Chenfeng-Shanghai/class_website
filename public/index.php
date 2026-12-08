@@ -3,7 +3,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
 require APP_VIEWS . '/nav.php';
 
 $siteName = setting('site_name', '班级网');
-$tagline  = setting('site_tagline');
+$tagline  = tagline_text();
 $notice   = setting('home_notice');
 
 ?>

@@ -48,7 +48,7 @@ if (!$is_guest) {
 $current_page = basename($_SERVER['PHP_SELF'], '.php');
 
 $navSiteName  = setting('site_name', '班级网');
-$navTagline   = setting('site_tagline');
+$navTagline   = tagline_text();
 $navLogo      = setting('site_logo');
 $navUserName  = $_SESSION['username'] ?? '';
 

@@ -3,6 +3,12 @@
  * 通用小工具
  */
 
+/** 站点副标题，支持 {version} 占位符（自动替换成当前版本号） */
+function tagline_text(): string
+{
+    return str_replace('{version}', APP_VERSION, (string) setting('site_tagline', ''));
+}
+
 /** HTML 转义 */
 function e($value): string
 {
