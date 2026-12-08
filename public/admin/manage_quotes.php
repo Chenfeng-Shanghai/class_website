@@ -14,24 +14,6 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
     exit();
 }
 
-// 修改作者
-if (is_post() && isset($_POST['update_quote_author'])) {
-    csrf_verify();
-    $quoteId   = (int) post('quote_id');
-    $newAuthor = post('new_author');
-
-    if ($newAuthor === '' || mb_strlen($newAuthor) > 50) {
-        flash('作者名需为 1–50 个字符。', 'error');
-    } else {
-        $stmt = $conn->prepare('UPDATE quotes SET author = ? WHERE id = ?');
-        $stmt->bind_param('si', $newAuthor, $quoteId);
-        $stmt->execute();
-        $stmt->close();
-        flash('作者已更新为「' . $newAuthor . '」。');
-    }
-    redirect('manage_quotes.php');
-}
-
 // 删除语录
 if (is_post() && isset($_POST['delete_quote'])) {
     csrf_verify();
@@ -69,12 +51,6 @@ $result = $conn->query($sql);
                             <span class="quote-date"><?= e(date('Y-m-d H:i', strtotime((string) $row['add_date']))) ?></span>
                         </div>
                         <div class="quote-actions">
-                            <form action="" method="post" class="quote-edit-form">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="quote_id" value="<?= (int) $row['id'] ?>">
-                                <input type="text" name="new_author" value="<?= e($row['author']) ?>" maxlength="50" required>
-                                <button type="submit" name="update_quote_author" class="btn btn-sm btn-primary">保存作者</button>
-                            </form>
                             <form action="" method="post" onsubmit="return confirm('确定删除这条语录？')">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="quote_id" value="<?= (int) $row['id'] ?>">

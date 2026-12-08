@@ -36,36 +36,6 @@ if (is_post()) {
         redirect('class_quotes.php');
     }
 
-    if ($action === 'update_author') {
-        csrf_verify();
-        $quoteId  = (int) post('quote_id');
-        $newAuthor = post('new_author');
-
-        if ($newAuthor === '' || mb_strlen($newAuthor) > 50) {
-            flash('作者名需为 1–50 个字符。', 'error');
-            redirect('class_quotes.php');
-        }
-
-        $stmt = $conn->prepare('SELECT author FROM quotes WHERE id = ? LIMIT 1');
-        $stmt->bind_param('i', $quoteId);
-        $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-
-        if (!$row) {
-            flash('语录不存在。', 'error');
-        } elseif ($row['author'] !== $me && !$isAdmin) {
-            flash('只能修改自己的语录。', 'error');
-        } else {
-            $up = $conn->prepare('UPDATE quotes SET author = ? WHERE id = ?');
-            $up->bind_param('si', $newAuthor, $quoteId);
-            $up->execute();
-            $up->close();
-            flash('作者已更新为「' . $newAuthor . '」。');
-        }
-        redirect('class_quotes.php');
-    }
-
     /* 添加语录 */
     csrf_verify();
     $text = post('quote');
@@ -126,17 +96,6 @@ $result = $conn->query('SELECT * FROM quotes ORDER BY add_date DESC');
 
                     <?php if ($canEdit): ?>
                         <div class="quote-actions">
-                            <details class="quote-edit">
-                                <summary class="btn btn-sm">改作者</summary>
-                                <form action="class_quotes.php" method="post" class="quote-edit-form">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="action" value="update_author">
-                                    <input type="hidden" name="quote_id" value="<?= (int) $row['id'] ?>">
-                                    <input type="text" name="new_author" value="<?= e($row['author']) ?>" maxlength="50" required>
-                                    <button type="submit" class="btn btn-sm btn-primary">保存</button>
-                                </form>
-                            </details>
-
                             <form action="delete_quote.php" method="post"
                                   onsubmit="return confirm('确定删除这条语录？删除后不可恢复。')">
                                 <?= csrf_field() ?>

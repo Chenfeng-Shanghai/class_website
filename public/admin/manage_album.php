@@ -69,7 +69,9 @@ $result = $conn->query($sql);
         if ($result->num_rows > 0) {
             while ($row = $result->fetch_assoc()) {
                 $filePath = $row['photo_path'];
+                // 文件系统路径用于读写，URL 路径用于 <img src>
                 $fullPath = APP_UPLOADS . '/' . $filePath;
+                $fileUrl  = '../uploads/' . implode('/', array_map('rawurlencode', explode('/', $filePath)));
                 $ext      = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
                 $isVideo  = in_array($ext, ['mp4','webm','ogg']);
 
@@ -78,11 +80,11 @@ $result = $conn->query($sql);
                 /* 媒体展示 */
                 if ($isVideo) {
                     echo "<video controls preload='metadata'>
-                            <source src='{$fullPath}' type='video/".($ext==='mp4'?'mp4':$ext)."'>
+                            <source src='{$fileUrl}' type='video/".($ext==='mp4'?'mp4':$ext)."'>
                             您的浏览器不支持视频播放
                           </video>";
                 } else {
-                    echo "<img src='{$fullPath}' alt='".htmlspecialchars($row['caption'])."'>";
+                    echo "<img src='{$fileUrl}' alt='".htmlspecialchars($row['caption'])."'>";
                 }
 
                 /* 信息块 */
