@@ -845,6 +845,14 @@ input[type="file"] { padding: 8px; background: var(--bg-soft); }
     *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
 
+/* 内容页：让页脚贴住视口底部，避免内容短时页脚浮在中间 */
+body.page-inner, body.page-home {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto; }
+
 /* ==========================================================================
    23. 页脚
    ========================================================================== */

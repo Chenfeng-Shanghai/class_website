@@ -27,7 +27,7 @@ try {
 
 $conn->close();
 ?>
-<?php page_open('我的账号'); ?>
+<?php page_open('我的账号', 'page-inner'); ?>
 <?php echo nav_html(); ?>
 
 <main class="page">
