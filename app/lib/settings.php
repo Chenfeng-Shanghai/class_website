@@ -195,3 +195,31 @@ function music_url(): string
     }
     return implode('/', array_map('rawurlencode', explode('/', $music)));
 }
+
+/** 全部背景音乐（按上传顺序），供播放列表使用 */
+function music_tracks(): array
+{
+    $conn = db();
+    if (!$conn) {
+        return [];
+    }
+    try {
+        $res = $conn->query('SELECT music_path FROM music ORDER BY id ASC');
+        $out = [];
+        while ($res && ($row = $res->fetch_assoc())) {
+            $out[] = (string) $row['music_path'];
+        }
+        return $out;
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
+/** 全部曲目转成可直接放进 src 的 URL */
+function music_tracks_url(): array
+{
+    return array_map(
+        static fn(string $path): string => implode('/', array_map('rawurlencode', explode('/', $path))),
+        music_tracks()
+    );
+}

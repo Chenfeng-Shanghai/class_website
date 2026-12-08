@@ -20,68 +20,119 @@ function nav_html(): string
  */
 function music_player_html(): string
 {
-    $url = music_url();
-    if ($url === '') {
+    $tracks = music_tracks_url();
+    if (!$tracks) {
         return '';
     }
+
+    $count = count($tracks);
+    $json  = json_encode($tracks, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+    $iconPlay  = '<svg class="mp-icon mp-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.2v13.6L19.4 12z" fill="currentColor"/></svg>';
+    $iconPause = '<svg class="mp-icon mp-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6.8" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/><rect x="13.4" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/></svg>';
+    $iconPrev  = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="5" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M18.6 5.5v13L9.2 12z" fill="currentColor"/></svg>';
+    $iconNext  = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="16.6" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M5.4 5.5v13L14.8 12z" fill="currentColor"/></svg>';
+
+    $controls = '<div class="music-controls">';
+    if ($count > 1) {
+        $controls .= '<button class="music-nav" id="musicPrev" type="button" title="上一首" aria-label="上一首">' . $iconPrev . '</button>';
+    }
+    $controls .= '<button class="music-toggle" id="musicToggle" type="button" title="播放 / 暂停" aria-label="播放 / 暂停">' . $iconPlay . $iconPause . '</button>';
+    if ($count > 1) {
+        $controls .= '<button class="music-nav" id="musicNext" type="button" title="下一首" aria-label="下一首">' . $iconNext . '</button>';
+    }
+    $controls .= '</div>';
+
+    $bar = '<div class="music-bar" id="musicBar" role="slider" tabindex="0" aria-label="播放进度"'
+        . ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'
+        . '<div class="music-bar-fill" id="musicFill"></div>'
+        . '<div class="music-bar-thumb" id="musicThumb"></div>'
+        . '</div>';
+
+    $times = '<div class="music-times"><span id="musicCur">0:00</span><span id="musicDur">0:00</span></div>';
 
     $script = <<<'JS'
 <script>
 (function () {
-    var audio = document.getElementById('bgMusic');
-    var btn   = document.getElementById('musicToggle');
-    var bar   = document.getElementById('musicBar');
-    var fill  = document.getElementById('musicFill');
-    var thumb = document.getElementById('musicThumb');
-    var cur   = document.getElementById('musicCur');
-    var dur   = document.getElementById('musicDur');
-    var title = document.getElementById('musicTitle');
-    if (!audio || !btn) return;
+    var tracks = window.MUSIC_TRACKS || [];
+    if (!tracks.length) return;
+
+    var audio   = document.getElementById('bgMusic');
+    var player  = document.getElementById('musicPlayer');
+    var btn     = document.getElementById('musicToggle');
+    var prevBtn = document.getElementById('musicPrev');
+    var nextBtn = document.getElementById('musicNext');
+    var bar     = document.getElementById('musicBar');
+    var fill    = document.getElementById('musicFill');
+    var thumb   = document.getElementById('musicThumb');
+    var curEl   = document.getElementById('musicCur');
+    var durEl   = document.getElementById('musicDur');
+    var titleEl = document.getElementById('musicTitle');
+    if (!audio || !btn || !player) return;
 
     var KEY = 'classsite:bgm';
-    var state = { src: '', time: 0, intent: '' };
-    try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+    var saved = { idx: 0, time: 0, intent: '' };
+    try { saved = Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 
-    var intent = state.intent || '';
-    var sameTrack = function () { return !!audio.currentSrc && state.src === audio.currentSrc; };
-    var sync = function () {
-        btn.classList.toggle('is-playing', !audio.paused);
-        document.getElementById('musicPlayer').classList.toggle('is-playing', !audio.paused);
-    };
-    var save = function () {
-        try {
-            localStorage.setItem(KEY, JSON.stringify({
-                src: audio.currentSrc,
-                time: audio.currentTime || 0,
-                intent: intent
-            }));
-        } catch (e) {}
-    };
+    var n = tracks.length;
+    var intent = saved.intent || '';
+    var idx = (Number.isInteger(saved.idx) && saved.idx >= 0 && saved.idx < n) ? saved.idx : 0;
 
-    /* ---------- 进度条渲染 ---------- */
+    function trackName(i) {
+        var name = decodeURIComponent((tracks[i] || '').split('/').pop() || '');
+        return name.replace(/\.[^.]+$/, '').replace(/_/g, ' ') || '背景音乐';
+    }
     function fmt(sec) {
         sec = Math.max(0, Math.floor(sec || 0));
         var m = Math.floor(sec / 60), s = sec % 60;
         return m + ':' + (s < 10 ? '0' : '') + s;
     }
-    function trackName() {
-        if (!audio.currentSrc) return '背景音乐';
-        var name = decodeURIComponent(audio.currentSrc.split('/').pop() || '');
-        return name.replace(/\.[^.]+$/, '').replace(/_/g, ' ') || '背景音乐';
+    function sync() {
+        btn.classList.toggle('is-playing', !audio.paused);
+        player.classList.toggle('is-playing', !audio.paused);
+    }
+    function save() {
+        try {
+            localStorage.setItem(KEY, JSON.stringify({ idx: idx, time: audio.currentTime || 0, intent: intent }));
+        } catch (e) {}
     }
     function render() {
         var d = audio.duration || 0;
         var p = d > 0 ? Math.min(1, Math.max(0, audio.currentTime / d)) : 0;
         fill.style.width = (p * 100) + '%';
         thumb.style.left = (p * 100) + '%';
-        if (cur) cur.textContent = fmt(audio.currentTime);
-        if (dur) dur.textContent = fmt(d);
+        if (curEl) curEl.textContent = fmt(audio.currentTime);
+        if (durEl) durEl.textContent = fmt(d);
         if (bar) bar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
     }
+
+    var blocked = false;
+    function markBlocked() {
+        blocked = true;
+        btn.classList.add('is-blocked');
+        btn.title = '点击继续播放';
+    }
+    function playNow() {
+        return audio.play().then(function () { blocked = false; btn.classList.remove('is-blocked'); sync(); save(); })
+                           .catch(function () { markBlocked(); });
+    }
+
+    /* ---------- 曲目切换 ---------- */
+    function loadTrack(i, autoplay) {
+        idx = ((i % n) + n) % n;
+        audio.src = tracks[idx];
+        audio.load();
+        if (titleEl) titleEl.textContent = trackName(idx);
+        render();
+        if (autoplay) { intent = 'play'; playNow(); } else { save(); }
+    }
+
+    audio.loop = (n === 1);
+
+    /* ---------- 进度条 ---------- */
     function seekToRatio(ratio) {
         if (!audio.duration || !isFinite(audio.duration)) return;
-        ratio = Math.min(1, Math.max(0, ratio));
-        audio.currentTime = ratio * audio.duration;
+        audio.currentTime = Math.min(1, Math.max(0, ratio)) * audio.duration;
         render();
         save();
     }
@@ -90,7 +141,6 @@ function music_player_html(): string
         var x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
         return r.width ? x / r.width : 0;
     }
-
     if (bar) {
         var dragging = false;
         bar.addEventListener('pointerdown', function (e) {
@@ -107,30 +157,24 @@ function music_player_html(): string
         });
     }
 
-    /* ---------- 恢复播放位置 ---------- */
+    /* ---------- 元数据就绪 ---------- */
     var metaDone = false;
     function onMeta() {
         if (metaDone) return;
         metaDone = true;
-        if (sameTrack() && state.time > 0.5 && state.time < audio.duration - 0.5) {
-            audio.currentTime = state.time;
+        if (saved.idx === idx && saved.time > 0.5 && saved.time < audio.duration - 0.5) {
+            audio.currentTime = saved.time;
         }
-        if (title) title.textContent = trackName();
+        if (titleEl) titleEl.textContent = trackName(idx);
         render();
         if (intent === 'play') {
-            audio.play().then(sync).catch(function () { markBlocked(); });
+            playNow();
         } else if (intent === '') {
-            audio.play().then(function () { intent = 'play'; save(); sync(); })
-                        .catch(function () { markBlocked(); });
+            playNow();
         }
         sync();
     }
-    // 脚本可能在元数据已就绪后才执行，两种时机都要覆盖
-    if (audio.readyState >= 1) {
-        onMeta();
-    } else {
-        audio.addEventListener('loadedmetadata', onMeta, { once: true });
-    }
+    audio.addEventListener('loadedmetadata', onMeta, { once: true });
 
     var lastSec = -1;
     audio.addEventListener('timeupdate', function () {
@@ -141,63 +185,54 @@ function music_player_html(): string
     audio.addEventListener('play', sync);
     audio.addEventListener('pause', sync);
     audio.addEventListener('durationchange', render);
+    audio.addEventListener('ended', function () {
+        if (n > 1) { loadTrack(idx + 1, true); }
+    });
+
     window.addEventListener('pagehide', save);
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'hidden') save();
     });
 
+    /* ---------- 控件 ---------- */
     btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (audio.paused) {
-            intent = 'play';
-            audio.play().then(function () { sync(); save(); }).catch(sync);
-        } else {
-            intent = 'pause';
-            audio.pause();
-            save();
-        }
+        if (audio.paused) { intent = 'play'; playNow(); }
+        else { intent = 'pause'; audio.pause(); save(); }
     });
+    if (prevBtn) prevBtn.addEventListener('click', function (e) { e.stopPropagation(); loadTrack(idx - 1, true); });
+    if (nextBtn) nextBtn.addEventListener('click', function (e) { e.stopPropagation(); loadTrack(idx + 1, true); });
 
-    /* ---------- 自动播放被拦时 ---------- */
-    var blocked = false;
-    var markBlocked = function () {
-        blocked = true;
-        btn.classList.add('is-blocked');
-        btn.title = '点击继续播放';
-    };
-    var resume = function () {
+    function resume() {
         if (!blocked) return;
         blocked = false;
         btn.classList.remove('is-blocked');
-        audio.play().then(function () { sync(); save(); }).catch(function () { markBlocked(); });
-    };
+        intent = 'play';
+        playNow();
+    }
     ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(function (ev) {
         window.addEventListener(ev, resume, { passive: true });
     });
 
+    // 初始化曲目
+    audio.src = tracks[idx];
+    if (titleEl) titleEl.textContent = trackName(idx);
+    if (audio.readyState >= 1) { onMeta(); }
+    audio.load();
     render();
 })();
 </script>
 JS;
 
-    $bar = '<div class="music-bar" id="musicBar" role="slider" tabindex="0" aria-label="播放进度"'
-        . ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'
-        . '<div class="music-bar-fill" id="musicFill"></div>'
-        . '<div class="music-bar-thumb" id="musicThumb"></div>'
-        . '</div>';
-
-    $times = '<div class="music-times"><span id="musicCur">0:00</span><span id="musicDur">0:00</span></div>';
-
-    return '<audio id="bgMusic" loop preload="auto"><source src="' . e($url) . '" type="audio/mpeg"></audio>'
-        . '<div class="music-player" id="musicPlayer">'
-        .   '<div class="music-row">'
-        .     '<button id="musicToggle" class="music-toggle" type="button" title="背景音乐 开/关" aria-label="背景音乐">♪</button>'
-        .     '<span class="music-title" id="musicTitle">背景音乐</span>'
-        .   '</div>'
+    return '<audio id="bgMusic" preload="auto"></audio>'
+        . '<div class="music-player" id="musicPlayer" data-count="' . $count . '">'
+        .   '<div class="music-title" id="musicTitle">背景音乐</div>'
+        .   $controls
         .   $bar
         .   $times
         . '</div>'
+        . '<script>var MUSIC_TRACKS = ' . $json . ';</script>'
         . $script;
 }
 

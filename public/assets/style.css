@@ -970,12 +970,12 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
 }
 .inline-email .btn { padding: 5px 9px; font-size: 0.78rem; }
 
-/* ---------- 背景音乐播放器（自定义进度条） ---------- */
+/* ---------- 背景音乐播放器（播放列表 + 自定义进度条） ---------- */
 .music-player {
     position: fixed; right: 20px; bottom: 20px; z-index: 60;
     width: 272px;
-    display: flex; flex-direction: column; gap: 9px;
-    padding: 12px 14px 10px;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 14px 16px 10px;
     background: color-mix(in srgb, var(--bg-elevated) 90%, transparent);
     backdrop-filter: blur(14px) saturate(160%);
     -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -986,38 +986,50 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
 }
 .music-player:hover { transform: translateY(-2px); }
 
-.music-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.music-title {
+    text-align: center;
+    font-size: 0.78rem; font-weight: 600; color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    padding: 0 4px;
+}
+
+.music-controls { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 2px 0 4px; }
+
+.music-nav {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--text-faint); cursor: pointer;
+    display: grid; place-items: center;
+    transition: color .16s var(--ease), background .16s var(--ease), transform .16s var(--ease);
+}
+.music-nav:hover { color: var(--text); background: var(--bg-soft); transform: scale(1.06); }
+.music-nav:active { transform: scale(.94); }
 
 .music-toggle {
-    flex: none;
-    width: 36px; height: 36px; border-radius: 50%;
+    width: 44px; height: 44px; border-radius: 50%;
     border: 1px solid var(--border-strong);
     background: var(--bg-soft); color: var(--text-muted);
-    font-size: 0.95rem; line-height: 1; cursor: pointer;
-    display: grid; place-items: center;
+    cursor: pointer; display: grid; place-items: center;
     transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease);
 }
-.music-toggle:hover { transform: scale(1.06); color: var(--text); }
+.music-toggle:hover { transform: scale(1.05); color: var(--text); }
 .music-toggle.is-playing {
     background: var(--accent-grad); color: #fff; border-color: transparent;
-    box-shadow: 0 6px 18px -8px rgba(99, 102, 241, .85);
+    box-shadow: 0 8px 20px -8px rgba(99, 102, 241, .9);
 }
 
-.music-title {
-    flex: 1; min-width: 0;
-    font-size: 0.8rem; font-weight: 550; color: var(--text-muted);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+/* 播放/暂停图标切换 */
+.music-toggle .mp-pause { display: none; }
+.music-toggle.is-playing .mp-play { display: none; }
+.music-toggle.is-playing .mp-pause { display: block; }
 
 /* 进度条 */
 .music-bar {
     position: relative; height: 6px; border-radius: 999px;
     background: var(--bg-inset); cursor: pointer;
-    touch-action: none; outline: none;
+    touch-action: none; outline: none; margin-top: 2px;
 }
-.music-bar::before {
-    content: ""; position: absolute; inset: -8px 0; /* 扩大可点击区域 */
-}
+.music-bar::before { content: ""; position: absolute; inset: -8px 0; }
 .music-bar:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); }
 .music-bar-fill {
     position: absolute; left: 0; top: 0; bottom: 0; width: 0;
@@ -1045,6 +1057,7 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
     display: flex; justify-content: space-between;
     font-size: 0.7rem; color: var(--text-faint);
     font-variant-numeric: tabular-nums; letter-spacing: .02em;
+    margin-top: 2px;
 }
 
 /* 播放被浏览器拦截时的提示态 */
@@ -1059,9 +1072,10 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
 }
 
 @media (max-width: 720px) {
-    .music-player { width: 216px; right: 12px; bottom: 12px; padding: 10px 12px 8px; }
-    .music-title { font-size: 0.76rem; }
-    .music-toggle { width: 32px; height: 32px; }
+    .music-player { width: 214px; right: 12px; bottom: 12px; padding: 12px 12px 8px; }
+    .music-title { font-size: 0.74rem; }
+    .music-controls { gap: 12px; }
+    .music-toggle { width: 40px; height: 40px; }
 }
 
 /* ---------- 在线聊天室 ---------- */
