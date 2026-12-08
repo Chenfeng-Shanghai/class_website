@@ -13,11 +13,23 @@ $oauthRegOn  = $regEnabled && setting('reg_oauth', '1') === '1' && oauth_is_conf
 $error   = '';
 $notice  = '';
 $lastEmail = (string) ($_SESSION['reg_email'] ?? '');
+$lastUsername = (string) ($_SESSION['reg_username'] ?? '');
 $codeTtl = 10; // 验证码有效分钟数
 
 if (is_post() && $regEnabled) {
     csrf_verify();
     $action = post('action');
+
+    // 先把填过的邮箱和用户名记到 session，任何失败分支重新渲染时都回填，
+    // 避免「点发送验证码后输入框被清空」这类体验问题。
+    if (post('email') !== '') {
+        $_SESSION['reg_email'] = post('email');
+        $lastEmail = post('email');          // 同步给本次渲染，否则要等下一次请求才回填
+    }
+    if (post('username') !== '') {
+        $_SESSION['reg_username'] = post('username');
+        $lastUsername = post('username');
+    }
 
     /* ---------- 发送验证码 ---------- */
     if ($action === 'send_code') {
@@ -133,7 +145,7 @@ if (is_post() && $regEnabled) {
                     $mark->execute();
                     $mark->close();
 
-                    unset($_SESSION['reg_email']);
+                    unset($_SESSION['reg_email'], $_SESSION['reg_username']);
                     session_regenerate_id(true);
                     $_SESSION['username'] = $username;
                     $_SESSION['user_id']  = $newId;
@@ -178,7 +190,7 @@ if (is_post() && $regEnabled) {
             </label>
             <label class="field">
                 <span>用户名</span>
-                <input type="text" name="username" minlength="2" maxlength="20" required>
+                <input type="text" name="username" value="<?= e($lastUsername) ?>" minlength="2" maxlength="20" required>
             </label>
             <label class="field">
                 <span>密码</span>
