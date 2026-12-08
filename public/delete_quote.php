@@ -1,62 +1,61 @@
 <?php
 require_once __DIR__ . '/../app/bootstrap.php';
 if (!file_exists(SQL_CONFIG)) {
-    header('Location: install.php');
-    exit;
+    redirect('install.php');
 }
 require SQL_CONFIG;
 ensure_schema($conn);
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-// 检查用户是否已登录
 if (!isset($_SESSION['username'])) {
-    header("Location: ../login.php");
-    exit();
+    redirect('login.php');
+}
+if (!is_post()) {
+    redirect('class_quotes.php');
 }
 
-// 检查是否为 POST 请求
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: ../class_quotes.php");
-    exit();
+csrf_verify();
+
+$me      = (string) $_SESSION['username'];
+$quoteId = (int) post('quote_id');
+
+if ($quoteId < 1) {
+    flash('语录不存在。', 'error');
+    redirect('class_quotes.php');
 }
 
-// 获取语录 ID
-$quoteId = $_POST['quote_id'];
-
-// 获取当前用户
-$current_user = $_SESSION['username'];
-
-// 查询语录信息
-$sql = "SELECT * FROM quotes WHERE id = ?";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("i", $quoteId);
+$stmt = $conn->prepare('SELECT author FROM quotes WHERE id = ? LIMIT 1');
+$stmt->bind_param('i', $quoteId);
 $stmt->execute();
-$result = $stmt->get_result();
+$row = $stmt->get_result()->fetch_assoc();
+$stmt->close();
 
-if ($result->num_rows > 0) {
-    $quote = $result->fetch_assoc();
-
-    // 检查当前用户是否为语录的作者
-    if ($quote['author'] === $current_user) {
-        // 删除数据库记录
-        $deleteSql = "DELETE FROM quotes WHERE id = ?";
-        $deleteStmt = $conn->prepare($deleteSql);
-        $deleteStmt->bind_param("i", $quoteId);
-
-        if ($deleteStmt->execute()) {
-            echo "<script>alert('语录删除成功！'); window.location.href='../class_quotes.php';</script>";
-        } else {
-            echo "<script>alert('删除失败: " . $conn->error . "'); window.location.href='../class_quotes.php';</script>";
-        }
-
-        $deleteStmt->close();
-    } else {
-        echo "<script>alert('您无权限删除此语录。'); window.location.href='../class_quotes.php';</script>";
-    }
-} else {
-    echo "<script>alert('语录不存在。'); window.location.href='../class_quotes.php';</script>";
+if (!$row) {
+    flash('语录不存在。', 'error');
+    redirect('class_quotes.php');
 }
 
-$stmt->close();
-$conn->close();
-?>
+// 作者本人或管理员可删除
+$isAdmin = false;
+$q = $conn->prepare('SELECT is_admin FROM users WHERE username = ? LIMIT 1');
+if ($q) {
+    $q->bind_param('s', $me);
+    $q->execute();
+    $isAdmin = (int) (($q->get_result()->fetch_assoc()['is_admin'] ?? 0)) === 1;
+    $q->close();
+}
+
+if ($row['author'] !== $me && !$isAdmin) {
+    flash('只能删除自己的语录。', 'error');
+    redirect('class_quotes.php');
+}
+
+$del = $conn->prepare('DELETE FROM quotes WHERE id = ?');
+$del->bind_param('i', $quoteId);
+$del->execute();
+$del->close();
+
+flash('语录已删除。');
+redirect('class_quotes.php');

@@ -1,83 +1,157 @@
 <?php
 require_once __DIR__ . '/../app/bootstrap.php';
-session_start();
-
 if (!file_exists(SQL_CONFIG)) {
-    header("Location: install.php");
-    exit();
+    redirect('install.php');
 }
 require SQL_CONFIG;
 ensure_schema($conn);
-
-// 游客可浏览，不可上传
-$is_guest_quotes = isset($_SESSION['is_guest']) && $_SESSION['is_guest'] === true;
-if (!isset($_SESSION['username']) && !$is_guest_quotes) {
-    header("Location: login.php");
-    exit();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
 }
 
+// 游客可浏览，不可发/改/删
+$isGuest = isset($_SESSION['is_guest']) && $_SESSION['is_guest'] === true;
+if (!isset($_SESSION['username']) && !$isGuest) {
+    redirect('login.php');
+}
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if ($is_guest_quotes) { echo "<script>alert('游客无权添加语录'); window.location.href='class_quotes.php';</script>"; exit(); }
-    $quote = $_POST['quote'];
-    $author = $_SESSION['username'];
-    $sql = "INSERT INTO quotes (quote, author, add_date) VALUES (?, ?, NOW())";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("ss", $quote, $author);
+$me = (string) ($_SESSION['username'] ?? '');
+$isAdmin = false;
+if ($me !== '') {
+    $q = $conn->prepare('SELECT is_admin FROM users WHERE username = ? LIMIT 1');
+    if ($q) {
+        $q->bind_param('s', $me);
+        $q->execute();
+        $isAdmin = (int) (($q->get_result()->fetch_assoc()['is_admin'] ?? 0)) === 1;
+        $q->close();
+    }
+}
 
-    if ($stmt->execute()) {
-        /* ===== 记日志 ===== */
-        require_once APP_LIB . '/logger.php';
-        log_upload_quote($author, $quote);   // 带语录原文
-        header("Location: class_quotes.php");
-    } else {
-        echo "<script>alert('添加失败: " . $conn->error . "'); window.location.href='class_quotes.php';</script>";
+/* ---------- 提交处理 ---------- */
+if (is_post()) {
+    $action = post('action', 'add');
+
+    if ($isGuest) {
+        flash('游客无权操作语录。', 'error');
+        redirect('class_quotes.php');
     }
 
+    if ($action === 'update_author') {
+        csrf_verify();
+        $quoteId  = (int) post('quote_id');
+        $newAuthor = post('new_author');
+
+        if ($newAuthor === '' || mb_strlen($newAuthor) > 50) {
+            flash('作者名需为 1–50 个字符。', 'error');
+            redirect('class_quotes.php');
+        }
+
+        $stmt = $conn->prepare('SELECT author FROM quotes WHERE id = ? LIMIT 1');
+        $stmt->bind_param('i', $quoteId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if (!$row) {
+            flash('语录不存在。', 'error');
+        } elseif ($row['author'] !== $me && !$isAdmin) {
+            flash('只能修改自己的语录。', 'error');
+        } else {
+            $up = $conn->prepare('UPDATE quotes SET author = ? WHERE id = ?');
+            $up->bind_param('si', $newAuthor, $quoteId);
+            $up->execute();
+            $up->close();
+            flash('作者已更新为「' . $newAuthor . '」。');
+        }
+        redirect('class_quotes.php');
+    }
+
+    /* 添加语录 */
+    csrf_verify();
+    $text = post('quote');
+    if ($text === '') {
+        flash('语录内容不能为空。', 'error');
+        redirect('class_quotes.php');
+    }
+
+    $stmt = $conn->prepare('INSERT INTO quotes (quote, author, add_date) VALUES (?, ?, NOW())');
+    $stmt->bind_param('ss', $text, $me);
+    $stmt->execute();
     $stmt->close();
-    $conn->close();
-    exit();
+
+    require_once APP_LIB . '/logger.php';
+    log_upload_quote($me, $text);
+
+    flash('语录已发布。');
+    redirect('class_quotes.php');
 }
 
-$sql = "SELECT * FROM quotes ORDER BY add_date DESC";
-$result = $conn->query($sql);
-$conn->close();
+$result = $conn->query('SELECT * FROM quotes ORDER BY add_date DESC');
 ?>
 <?php require APP_VIEWS . '/nav.php'; ?>
 <?php page_open('班级语录', 'page-inner'); ?>
 <?php echo nav_html(); ?>
-<div class="quotes-container">
-        <h2>班级语录</h2>
 
-        <!-- 添加语录表单 -->
-        <form class="add-quote-form" action="class_quotes.php" method="post">
-            <textarea name="quote" placeholder="分享你的语录..."></textarea>
-            <button type="submit">添加语录</button>
-        </form>
+<main class="page">
+    <?= render_flashes() ?>
 
-        <!-- 语录展示区域 -->
-        <div class="quotes-list">
-            <?php
-            if ($result->num_rows > 0) {
-                while ($row = $result->fetch_assoc()) {
-                    echo "<div class='quote-item'>";
-                    echo "<p class='quote-text'>" . $row["quote"] . "</p>";
-                    echo "<p class='quote-author'>-- " . $row["author"] . "</p>";
-                    echo "<p class='quote-date'>添加时间: " . date("Y-m-d H:i:s", strtotime($row["add_date"])) . "</p>";
+    <section class="card">
+        <header class="card-head">
+            <h1>班级语录</h1>
+            <span class="badge"><?= $result ? $result->num_rows : 0 ?> 条</span>
+        </header>
 
-                    // 删除按钮（仅作者）
-                    if (isset($_SESSION['username']) && $_SESSION['username'] === $row["author"]) {
-                        echo "<form action='delete_quote.php' method='post' style='margin-top:10px;'>";
-                        echo "<input type='hidden' name='quote_id' value='" . $row["id"] . "'>";
-                        echo "<button type='submit' class='delete-btn'>删除</button>";
-                        echo "</form>";
-                    }
-                    echo "</div>";
-                }
-            } else {
-                echo "<p>暂无语录，分享一些吧！</p>";
-            }
-            ?>
-        </div>
-    </div><?php include APP_VIEWS . '/footer.php'; ?>
+        <?php if (!$isGuest): ?>
+            <form class="add-quote-form" action="class_quotes.php" method="post">
+                <?= csrf_field() ?>
+                <input type="text" name="quote" placeholder="分享一句语录…" maxlength="300" required>
+                <button type="submit" class="btn btn-primary">发布</button>
+            </form>
+        <?php endif ?>
+    </section>
+
+    <div class="quotes-list">
+        <?php if ($result && $result->num_rows > 0): ?>
+            <?php while ($row = $result->fetch_assoc()): ?>
+                <?php
+                $canEdit = $me !== '' && ($row['author'] === $me || $isAdmin);
+                ?>
+                <article class="quote-item">
+                    <p class="quote-text"><?= e($row['quote']) ?></p>
+
+                    <div class="quote-meta">
+                        <span class="quote-author">—— <?= e($row['author']) ?></span>
+                        <span class="quote-date"><?= e(date('Y-m-d', strtotime((string) $row['add_date']))) ?></span>
+                    </div>
+
+                    <?php if ($canEdit): ?>
+                        <div class="quote-actions">
+                            <details class="quote-edit">
+                                <summary class="btn btn-sm">改作者</summary>
+                                <form action="class_quotes.php" method="post" class="quote-edit-form">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="update_author">
+                                    <input type="hidden" name="quote_id" value="<?= (int) $row['id'] ?>">
+                                    <input type="text" name="new_author" value="<?= e($row['author']) ?>" maxlength="50" required>
+                                    <button type="submit" class="btn btn-sm btn-primary">保存</button>
+                                </form>
+                            </details>
+
+                            <form action="delete_quote.php" method="post"
+                                  onsubmit="return confirm('确定删除这条语录？删除后不可恢复。')">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="quote_id" value="<?= (int) $row['id'] ?>">
+                                <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                            </form>
+                        </div>
+                    <?php endif ?>
+                </article>
+            <?php endwhile ?>
+        <?php else: ?>
+            <div class="empty-state">暂无语录，来分享第一句吧。</div>
+        <?php endif ?>
+    </div>
+</main>
+
+<?php include APP_VIEWS . '/footer.php'; ?>
 <?php page_close(); ?>

@@ -999,3 +999,36 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
     0%, 100% { box-shadow: 0 0 0 0 rgba(180, 83, 9, .30); }
     50%      { box-shadow: 0 0 0 9px rgba(180, 83, 9, 0); }
 }
+
+/* ---------- 语录卡片 ---------- */
+.quotes-list { display: grid; gap: 14px; }
+.quote-item {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+}
+.quote-text { margin: 0 0 10px; font-size: 1rem; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+.quote-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 0.82rem; color: var(--text-faint); }
+.quote-author { color: var(--text-muted); font-weight: 550; }
+.quote-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.quote-actions form { margin: 0; }
+.quote-edit > summary { list-style: none; cursor: pointer; }
+.quote-edit > summary::-webkit-details-marker { display: none; }
+.quote-edit[open] > summary { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.quote-edit-form { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.quote-edit-form input[type="text"] {
+    width: 200px; padding: 7px 11px; font-size: 0.86rem;
+    background: var(--bg-soft); border: 1px solid var(--border-strong); border-radius: 9px;
+}
+.add-quote-form input[type="text"] {
+    flex: 1; min-width: 220px; padding: 11px 14px;
+    background: var(--bg-soft); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.add-quote-form { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 720px) {
+    .quote-edit-form { flex-wrap: wrap; }
+    .quote-edit-form input[type="text"] { width: 100%; }
+}

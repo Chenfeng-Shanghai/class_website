@@ -14,39 +14,34 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
     exit();
 }
 
-// 处理语录作者修改
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_quote_author'])) {
-    $quoteId = $_POST['quote_id'];
-    $newAuthor = $_POST['new_author'];
+// 修改作者
+if (is_post() && isset($_POST['update_quote_author'])) {
+    csrf_verify();
+    $quoteId   = (int) post('quote_id');
+    $newAuthor = post('new_author');
 
-    $sql = "UPDATE quotes SET author = ? WHERE id = ?";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("si", $newAuthor, $quoteId);
-
-    if ($stmt->execute()) {
-        echo "<script>alert('语录作者更新成功！'); window.location.href='manage_quotes.php';</script>";
+    if ($newAuthor === '' || mb_strlen($newAuthor) > 50) {
+        flash('作者名需为 1–50 个字符。', 'error');
     } else {
-        echo "<script>alert('更新失败: " . $conn->error . "'); window.location.href='manage_quotes.php';</script>";
+        $stmt = $conn->prepare('UPDATE quotes SET author = ? WHERE id = ?');
+        $stmt->bind_param('si', $newAuthor, $quoteId);
+        $stmt->execute();
+        $stmt->close();
+        flash('作者已更新为「' . $newAuthor . '」。');
     }
-
-    $stmt->close();
+    redirect('manage_quotes.php');
 }
 
-// 处理语录删除
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_quote'])) {
-    $quoteId = $_POST['quote_id'];
-
-    $sql = "DELETE FROM quotes WHERE id = ?";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("i", $quoteId);
-
-    if ($stmt->execute()) {
-        echo "<script>alert('语录删除成功！'); window.location.href='manage_quotes.php';</script>";
-    } else {
-        echo "<script>alert('删除失败: " . $conn->error . "'); window.location.href='manage_quotes.php';</script>";
-    }
-
+// 删除语录
+if (is_post() && isset($_POST['delete_quote'])) {
+    csrf_verify();
+    $quoteId = (int) post('quote_id');
+    $stmt = $conn->prepare('DELETE FROM quotes WHERE id = ?');
+    $stmt->bind_param('i', $quoteId);
+    $stmt->execute();
     $stmt->close();
+    flash('语录已删除。');
+    redirect('manage_quotes.php');
 }
 
 // 获取所有语录
@@ -65,35 +60,32 @@ $result = $conn->query($sql);
         <h2>管理班级语录</h2>
 
         <div class="quotes-list">
-            <?php
-            if ($result->num_rows > 0) {
-                while ($row = $result->fetch_assoc()) {
-                    echo "<div class='quote-item'>";
-                    echo "<p class='quote-text'>" . $row["quote"] . "</p>";
-                    echo "<p class='quote-author'>-- " . $row["author"] . "</p>";
-                    echo "<p class='quote-date'>添加时间: " . date("Y-m-d", strtotime($row["add_date"])) . "</p>";
-                    
-                    // 添加编辑作者表单
-                    echo "<div class='update-author-form'>";
-                    echo "<form action='' method='post' style='display: flex;'>";
-                    echo "<input type='hidden' name='quote_id' value='" . $row["id"] . "'>";
-                    echo "<input type='text' name='new_author' placeholder='新作者名' required>";
-                    echo "<button type='submit' name='update_quote_author'>更新作者</button>";
-                    echo "</form>";
-                    echo "</div>";
-
-                    echo "<div class='quote-actions'>";
-                    echo "<form action='' method='post' style='display: inline-block;'>";
-                    echo "<input type='hidden' name='quote_id' value='" . $row["id"] . "'>";
-                    echo "<button type='submit' name='delete_quote'>删除</button>";
-                    echo "</form>";
-                    echo "</div>";
-                    echo "</div>";
-                }
-            } else {
-                echo "<p>暂无语录</p>";
-            }
-            ?>
+            <?php if ($result->num_rows > 0): ?>
+                <?php while ($row = $result->fetch_assoc()): ?>
+                    <article class="quote-item">
+                        <p class="quote-text"><?= e($row['quote']) ?></p>
+                        <div class="quote-meta">
+                            <span class="quote-author">—— <?= e($row['author']) ?></span>
+                            <span class="quote-date"><?= e(date('Y-m-d H:i', strtotime((string) $row['add_date']))) ?></span>
+                        </div>
+                        <div class="quote-actions">
+                            <form action="" method="post" class="quote-edit-form">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="quote_id" value="<?= (int) $row['id'] ?>">
+                                <input type="text" name="new_author" value="<?= e($row['author']) ?>" maxlength="50" required>
+                                <button type="submit" name="update_quote_author" class="btn btn-sm btn-primary">保存作者</button>
+                            </form>
+                            <form action="" method="post" onsubmit="return confirm('确定删除这条语录？')">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="quote_id" value="<?= (int) $row['id'] ?>">
+                                <button type="submit" name="delete_quote" class="btn btn-sm btn-danger">删除</button>
+                            </form>
+                        </div>
+                    </article>
+                <?php endwhile ?>
+            <?php else: ?>
+                <div class="empty-state">暂无语录</div>
+            <?php endif ?>
         </div>
     </div>
 <?php admin_footer(); ?>
