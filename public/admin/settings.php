@@ -43,6 +43,12 @@ if (is_post()) {
             delete_uploaded($current['site_logo']);
             settings_save(['site_logo' => '']);
             flash('Logo 已移除。');
+        } elseif ($action === 'save_upload') {
+            settings_save([
+                'upload_photo_max_mb' => (string) max(1, min(500, (int) post('upload_photo_max_mb', '15'))),
+                'upload_video_max_mb' => (string) max(1, min(2000, (int) post('upload_video_max_mb', '100'))),
+            ]);
+            flash('上传限制已保存。');
         } elseif ($action === 'save_theme') {
             settings_save(['ui_theme' => post('ui_theme') === 'apple' ? 'apple' : 'default']);
             flash('界面风格已保存。');
@@ -155,6 +161,31 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
             <p class="hint">建议正方形 PNG，尺寸 128×128 以上，不超过 3 MB。留空时用站点名首字代替。</p>
         </div>
     </div>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">上传限制</h2>
+    <p class="hint">相册上传的单文件大小上限，照片与视频分别设置。留空或超范围会按默认值处理。</p>
+    <form method="post" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save_upload">
+        <div class="form-grid">
+            <label class="field">
+                <span>照片上限（MB）</span>
+                <input type="number" name="upload_photo_max_mb" min="1" max="500"
+                       value="<?= (int) $current['upload_photo_max_mb'] ?>">
+            </label>
+            <label class="field">
+                <span>视频上限（MB）</span>
+                <input type="number" name="upload_video_max_mb" min="1" max="2000"
+                       value="<?= (int) $current['upload_video_max_mb'] ?>">
+            </label>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存上传限制</button>
+            <a class="btn" href="../class_album.php" target="_blank" rel="noreferrer">查看相册页</a>
+        </div>
+    </form>
 </section>
 
 <section class="panel">

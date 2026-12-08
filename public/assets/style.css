@@ -1404,3 +1404,18 @@ body.admin-body .theme-toggle { left: 260px; }
 @media (max-width: 720px) {
     .theme-toggle { left: 12px; bottom: 12px; width: 32px; height: 32px; }
 }
+
+/* 相册上传说明 */
+.upload-limits {
+    margin: 10px 0 6px;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+}
+.upload-limits strong { color: var(--text); }
+.upload-links {
+    margin: 0 0 14px;
+    font-size: 0.84rem;
+    line-height: 1.9;
+    color: var(--text-faint);
+}
+.upload-links a { color: var(--accent); }

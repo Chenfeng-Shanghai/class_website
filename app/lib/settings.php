@@ -32,6 +32,10 @@ function settings_defaults(): array
         'smtp_from_email' => '',   // 发件地址
         'smtp_from_name'  => '',
 
+        // 上传限制（MB），照片与视频分开
+        'upload_photo_max_mb' => '15',
+        'upload_video_max_mb' => '100',
+
         // 界面风格：default | apple
         'ui_theme'        => 'default',
 

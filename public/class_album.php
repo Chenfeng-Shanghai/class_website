@@ -10,10 +10,9 @@ $is_guest_album = isset($_SESSION['is_guest']) && $_SESSION['is_guest'] === true
 if (!isset($_SESSION['username']) && !$is_guest_album) { header("Location: login.php"); exit(); }
 
 /* ---------- 实时管理员身份 ---------- */
-$is_admin = 0;
-if (!$is_guest_album) {
-    $is_admin = user_is_admin((string) $_SESSION['username']) ? 1 : 0;
-}
+// 上传大小上限（后台可配，照片与视频分开）
+$maxPhotoMb = max(1, (int) setting('upload_photo_max_mb', '15'));
+$maxVideoMb = max(1, (int) setting('upload_video_max_mb', '100'));
 
 /* =========================  上传处理  ========================= */
 
@@ -55,13 +54,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
-    if ($is_video && $is_admin === 0) {
-        echo "<script>alert('您无权限上传视频'); window.location.href='class_album.php';</script>";
-        exit();
-    }
-
-    // 大小限制：图片 15MB，视频 100MB
-    $limit = $is_video ? 100 * 1024 * 1024 : 15 * 1024 * 1024;
+    // 大小限制由后台设置决定
+    $limit = $is_video ? $maxVideoMb * 1024 * 1024 : $maxPhotoMb * 1024 * 1024;
     if ((int) $_FILES['file']['size'] > $limit) {
         $mb = (int) ($limit / 1048576);
         echo "<script>alert('文件不能超过 {$mb}MB'); window.location.href='class_album.php';</script>";
@@ -114,9 +108,14 @@ $conn->close();
     <h2>班级相册</h2>
         </a>声明：本页面所有照片与视频如有纠纷由上传者负责，本站可以联系删除！</a>
         <br>
-    <a href="https://imagesplitter.vip/zh/image-compress#google_vignette">上传图片前点击此处进行高度压缩</a>
+    <div class="upload-limits">
+        上传上限：照片 <strong><?= (int) $maxPhotoMb ?> MB</strong>，视频 <strong><?= (int) $maxVideoMb ?> MB</strong>
+    </div>
+    <p class="upload-links">
+        <a href="https://imagesplitter.vip/zh/image-compress#google_vignette">上传图片前点击此处进行高度压缩</a>
         <br>
-    <a href="https://www.freeconvert.com/zh/video-compressor/download">上传视频前点击此处进行目标文件为5MB以内的压缩</a>
+        <a href="https://www.freeconvert.com/zh/video-compressor/download">上传视频前点击此处进行压缩</a>
+    </p>
 
     <!-- 上传 -->
     <form action="class_album.php" method="post" enctype="multipart/form-data">
