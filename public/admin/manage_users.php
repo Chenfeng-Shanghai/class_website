@@ -26,7 +26,12 @@ if (is_post()) {
             case 'create':
                 $newName = post('new_username');
                 $newPass = post('new_password');
+                $newEmail = post('new_email');
                 $isAdmin = post('new_is_admin') === '1' ? 1 : 0;
+
+                if ($newEmail !== '' && filter_var($newEmail, FILTER_VALIDATE_EMAIL) === false) {
+                    throw new RuntimeException('邮箱格式不正确。');
+                }
 
                 if (!preg_match('/^[A-Za-z0-9_\x{4e00}-\x{9fa5}]{2,50}$/u', $newName)) {
                     throw new RuntimeException('用户名需 2–50 位，只能包含中英文、数字、下划线。');
@@ -46,13 +51,44 @@ if (is_post()) {
                 }
                 $exists->close();
 
+                if ($newEmail !== '') {
+                    $dup = $conn->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+                    $dup->bind_param('s', $newEmail);
+                    $dup->execute();
+                    if ($dup->get_result()->fetch_assoc()) {
+                        throw new RuntimeException('该邮箱已被其他账号使用。');
+                    }
+                    $dup->close();
+                }
+
                 $hash = pw_hash($newPass);
-                $stmt = $conn->prepare('INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)');
-                $stmt->bind_param('ssi', $newName, $hash, $isAdmin);
+                $stmt = $conn->prepare('INSERT INTO users (username, email, password, is_admin) VALUES (?, ?, ?, ?)');
+                $stmt->bind_param('sssi', $newName, $newEmail, $hash, $isAdmin);
                 $stmt->execute();
                 $stmt->close();
 
                 flash('已创建用户 ' . $newName . '，初始密码：' . $newPass . '（请转告并让其自行修改）');
+                break;
+
+            case 'set_email':
+                $email = post('email');
+                if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                    throw new RuntimeException('邮箱格式不正确。');
+                }
+                if ($email !== '') {
+                    $dup = $conn->prepare('SELECT id FROM users WHERE email = ? AND username <> ? LIMIT 1');
+                    $dup->bind_param('ss', $email, $target);
+                    $dup->execute();
+                    if ($dup->get_result()->fetch_assoc()) {
+                        throw new RuntimeException('该邮箱已被其他账号使用。');
+                    }
+                    $dup->close();
+                }
+                $stmt = $conn->prepare('UPDATE users SET email = ? WHERE username = ?');
+                $stmt->bind_param('ss', $email, $target);
+                $stmt->execute();
+                $stmt->close();
+                flash($email === '' ? '已清空 ' . $target . ' 的邮箱' : '已更新 ' . $target . ' 的邮箱');
                 break;
 
             case 'reset_password':
@@ -156,7 +192,7 @@ if (is_post()) {
 }
 
 $users = [];
-$res = $conn->query('SELECT id, username, is_admin, is_banned, can_upload FROM users ORDER BY id');
+$res = $conn->query('SELECT id, username, email, is_admin, is_banned, can_upload FROM users ORDER BY id');
 if ($res) {
     while ($row = $res->fetch_assoc()) {
         $users[] = $row;
@@ -182,6 +218,10 @@ foreach ($users as $u) {
             <span>初始密码（留空自动生成）</span>
             <input type="text" name="new_password" minlength="6" placeholder="至少 6 位">
         </label>
+        <label class="field">
+            <span>邮箱（用于自助找回密码，可留空）</span>
+            <input type="email" name="new_email" placeholder="student@example.com">
+        </label>
         <label class="field field-check">
             <input type="checkbox" name="new_is_admin" value="1">
             <span>设为管理员</span>
@@ -200,6 +240,7 @@ foreach ($users as $u) {
             <thead>
                 <tr>
                     <th>用户名</th>
+                    <th>邮箱</th>
                     <th>状态</th>
                     <th>上传</th>
                     <th>身份</th>
@@ -219,6 +260,15 @@ foreach ($users as $u) {
                     <td class="cell-strong">
                         <?= e($name) ?>
                         <?php if ($isSelf): ?><span class="badge badge-muted">我</span><?php endif ?>
+                    </td>
+                    <td>
+                        <form method="post" class="inline-email">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="username" value="<?= e($name) ?>">
+                            <input type="hidden" name="action" value="set_email">
+                            <input type="email" name="email" value="<?= e((string) ($u['email'] ?? '')) ?>" placeholder="未设置">
+                            <button class="btn btn-sm" type="submit">保存</button>
+                        </form>
                     </td>
                     <td>
                         <?= $isBanned

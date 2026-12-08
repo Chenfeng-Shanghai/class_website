@@ -961,3 +961,11 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
     color: var(--accent);
     margin-bottom: 16px;
 }
+
+/* 用户列表里的行内邮箱编辑 */
+.inline-email { display: flex; gap: 6px; align-items: center; margin: 0; }
+.inline-email input[type="email"] {
+    width: 190px; padding: 6px 9px; font-size: 0.82rem;
+    background: var(--bg-soft); border: 1px solid var(--border-strong); border-radius: 8px;
+}
+.inline-email .btn { padding: 5px 9px; font-size: 0.78rem; }

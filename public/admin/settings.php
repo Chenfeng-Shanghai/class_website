@@ -43,6 +43,32 @@ if (is_post()) {
             delete_uploaded($current['site_logo']);
             settings_save(['site_logo' => '']);
             flash('Logo 已移除。');
+        } elseif ($action === 'save_mail') {
+            settings_save([
+                'smtp_enabled'    => post('smtp_enabled') === '1' ? '1' : '0',
+                'smtp_host'       => post('smtp_host'),
+                'smtp_port'       => (string) max(1, (int) post('smtp_port', '465')),
+                'smtp_secure'     => in_array(post('smtp_secure'), ['ssl', 'tls', 'none'], true) ? post('smtp_secure') : 'ssl',
+                'smtp_user'       => post('smtp_user'),
+                'smtp_from_email' => post('smtp_from_email'),
+                'smtp_from_name'  => post('smtp_from_name'),
+                'reset_enabled'   => post('reset_enabled') === '1' ? '1' : '0',
+                'reset_ttl'       => (string) max(5, (int) post('reset_ttl', '30')),
+            ]);
+            // 密码单独处理：留空表示不修改
+            $pass = (string) ($_POST['smtp_pass'] ?? '');
+            if ($pass !== '') {
+                settings_save(['smtp_pass' => $pass]);
+            }
+            flash('邮件设置已保存。');
+        } elseif ($action === 'test_mail') {
+            $to = post('test_to');
+            try {
+                smtp_send($to, '邮件配置测试', mail_html('配置成功', '<p>如果你收到这封邮件，说明 SMTP 配置可用。</p>'));
+                flash('测试邮件已发送到 ' . $to);
+            } catch (Throwable $e) {
+                flash('发送失败：' . $e->getMessage(), 'error');
+            }
         } elseif ($action === 'save_music') {
             $url = post('bg_music');
             $uploaded = upload_audio('bg_music_file');
@@ -142,6 +168,80 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">保存背景音乐</button>
         </div>
+    </form>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">邮件设置（SMTP）</h2>
+    <p class="hint">
+        用于「忘记密码」发送重置链接。登录用户名与发件地址是两个独立参数：
+        很多邮箱要求用账号名登录、但发件地址必须写成完整邮箱，两者不同时才需要分开填。
+    </p>
+
+    <form method="post" class="form form-grid">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save_mail">
+
+        <label class="field field-check field-wide">
+            <input type="checkbox" name="smtp_enabled" value="1" <?= $current['smtp_enabled'] === '1' ? 'checked' : '' ?>>
+            <span>启用邮件发送</span>
+        </label>
+
+        <label class="field">
+            <span>SMTP 服务器</span>
+            <input type="text" name="smtp_host" value="<?= e($current['smtp_host']) ?>" placeholder="smtp.example.com">
+        </label>
+        <label class="field">
+            <span>端口</span>
+            <input type="number" name="smtp_port" value="<?= e($current['smtp_port']) ?>" placeholder="465">
+        </label>
+        <label class="field">
+            <span>加密方式</span>
+            <select name="smtp_secure">
+                <?php foreach (['ssl' => 'SSL（常用 465）', 'tls' => 'STARTTLS（常用 587）', 'none' => '不加密（25）'] as $val => $label): ?>
+                    <option value="<?= e($val) ?>" <?= $current['smtp_secure'] === $val ? 'selected' : '' ?>><?= e($label) ?></option>
+                <?php endforeach ?>
+            </select>
+        </label>
+        <label class="field">
+            <span>登录用户名</span>
+            <input type="text" name="smtp_user" value="<?= e($current['smtp_user']) ?>" placeholder="noreply@example.com">
+        </label>
+        <label class="field">
+            <span>登录密码</span>
+            <input type="password" name="smtp_pass" value="" autocomplete="new-password"
+                   placeholder="<?= $current['smtp_pass'] !== '' ? '已设置，留空表示不修改' : '邮箱授权码或密码' ?>">
+        </label>
+        <label class="field">
+            <span>发件邮箱地址</span>
+            <input type="email" name="smtp_from_email" value="<?= e($current['smtp_from_email']) ?>" placeholder="noreply@example.com">
+        </label>
+        <label class="field">
+            <span>发件人显示名</span>
+            <input type="text" name="smtp_from_name" value="<?= e($current['smtp_from_name']) ?>" placeholder="留空则用站点名称">
+        </label>
+
+        <label class="field field-check">
+            <input type="checkbox" name="reset_enabled" value="1" <?= $current['reset_enabled'] === '1' ? 'checked' : '' ?>>
+            <span>开启「忘记密码」自助重置</span>
+        </label>
+        <label class="field">
+            <span>重置链接有效期（分钟）</span>
+            <input type="number" name="reset_ttl" value="<?= e($current['reset_ttl']) ?>" min="5" max="1440">
+        </label>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存邮件设置</button>
+        </div>
+    </form>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:22px 0">
+
+    <form method="post" class="form form-inline">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="test_mail">
+        <input type="email" name="test_to" placeholder="收件邮箱，用于测试" required>
+        <button type="submit" class="btn btn-sm">发送测试邮件</button>
     </form>
 </section>
 

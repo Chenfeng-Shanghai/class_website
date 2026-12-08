@@ -44,11 +44,23 @@ if (is_post() && $ready) {
             "CREATE TABLE IF NOT EXISTS users (
                 id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 username VARCHAR(50) NOT NULL,
+                email VARCHAR(190) NULL,
                 password VARCHAR(255) NOT NULL,
                 is_banned TINYINT(1) NOT NULL DEFAULT 0,
                 can_upload TINYINT(1) NOT NULL DEFAULT 1,
                 is_admin TINYINT(1) NOT NULL DEFAULT 0,
-                UNIQUE KEY uniq_username (username)
+                UNIQUE KEY uniq_username (username),
+                UNIQUE KEY uniq_email (email)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+            "CREATE TABLE IF NOT EXISTS password_resets (
+                id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                user_id INT(11) UNSIGNED NOT NULL,
+                token_hash CHAR(64) NOT NULL,
+                expires_at DATETIME NOT NULL,
+                used_at DATETIME NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_token (token_hash),
+                KEY idx_user (user_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
             "CREATE TABLE IF NOT EXISTS photos (
                 id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,

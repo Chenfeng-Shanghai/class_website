@@ -57,6 +57,35 @@ function ensure_schema(mysqli $conn): void
         // 同上：缺表时静默失败，由页面自身提示
     }
 
+    // 用户邮箱（自助找回密码用）
+    try {
+        $col = $conn->query("SHOW COLUMNS FROM users LIKE 'email'");
+        $hasEmail = $col && $col->num_rows > 0;
+        if (!$hasEmail) {
+            $conn->query("ALTER TABLE users ADD COLUMN email VARCHAR(190) NULL AFTER username");
+            $conn->query("ALTER TABLE users ADD UNIQUE KEY uniq_email (email)");
+        }
+    } catch (Throwable $e) {
+        // 无权限时忽略
+    }
+
+    try {
+        $conn->query(
+            "CREATE TABLE IF NOT EXISTS password_resets (
+                id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                user_id INT(11) UNSIGNED NOT NULL,
+                token_hash CHAR(64) NOT NULL,
+                expires_at DATETIME NOT NULL,
+                used_at DATETIME NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_token (token_hash),
+                KEY idx_user (user_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+        );
+    } catch (Throwable $e) {
+        // 同上
+    }
+
     try {
         $col = $conn->query("SHOW COLUMNS FROM users LIKE 'password'");
         if ($col && ($row = $col->fetch_assoc())) {

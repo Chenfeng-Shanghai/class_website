@@ -39,4 +39,5 @@ require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/settings.php';
 require_once __DIR__ . '/lib/upload.php';
+require_once __DIR__ . '/lib/mailer.php';
 require_once __DIR__ . '/lib/layout.php';

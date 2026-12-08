@@ -22,6 +22,20 @@ function settings_defaults(): array
         'oauth_appid'    => '',
         'oauth_appkey'   => '',
         'oauth_callback' => '',
+
+        // 邮件发送（SMTP）
+        'smtp_enabled'    => '0',
+        'smtp_host'       => '',
+        'smtp_port'       => '465',
+        'smtp_secure'     => 'ssl',
+        'smtp_user'       => '',   // 登录用户名，可与发件地址不同
+        'smtp_pass'       => '',
+        'smtp_from_email' => '',   // 发件地址
+        'smtp_from_name'  => '',
+
+        // 自助重置密码
+        'reset_enabled'   => '1',
+        'reset_ttl'       => '30',  // 链接有效期（分钟）
     ];
 }
 

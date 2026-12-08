@@ -27,6 +27,7 @@
 | 第三方登录 | 彩虹聚合登录（QQ / 微信 / 支付宝 / 微博），后台可视化配置 |
 | 品牌定制 | 后台可改站点名称、副标题、Logo、页脚、备案号、联系方式、背景音乐 |
 | 密码安全 | `password_hash()` 存储，旧站明文密码登录时自动升级 |
+| 密码找回 | 支持邮件自助重置（SMTP 可配），也保留「联系管理员」方式 |
 | 界面 | 全站重写样式，自适应深色模式，手机端可用 |
 
 ## 环境要求
@@ -50,6 +51,7 @@
 │   │   ├── db.php              表结构维护（自动补表 / 放宽字段）
 │   │   ├── settings.php        站点设置读写
 │   │   ├── upload.php          图片与音频上传
+│   │   ├── mailer.php          SMTP 发信（无 composer 依赖）
 │   │   ├── layout.php          页面骨架、后台侧边栏
 │   │   ├── helpers.php         转义、跳转、提示、CSRF
 │   │   ├── Oauth.class.php     聚合登录 SDK
@@ -61,7 +63,9 @@
 │   ├── index.php               首页
 │   ├── install.php             安装向导（装完请删除）
 │   ├── login.php  logout.php  process_login.php
-│   ├── forgot_password.php  change_password.php  my_account.php
+│   ├── forgot_password.php     忘记密码（邮件 / 联系管理员）
+│   ├── reset_password.php      凭邮件链接重置密码
+│   ├── change_password.php  my_account.php
 │   ├── class_album.php  class_quotes.php  delete_photo.php  delete_quote.php
 │   ├── get_announcement.php  get_event_date.php    前端 AJAX 接口
 │   ├── connect.php  oauth_callback.php  bind_oauth.php
@@ -112,10 +116,25 @@
 | 相册 / 语录 / 音乐 | 内容维护 |
 | 用户管理 | 新增用户、重置密码（生成随机密码）、封禁解封、上传授权、设为管理员、删除 |
 | 站点设置 | 站点名、副标题、Notice 条、联系方式、备案号、页脚、Logo 上传、背景音乐 |
+| 邮件设置 | SMTP 服务器、端口、加密方式、登录用户名、密码、发件地址、发件人显示名、测试发信 |
 | 聚合登录 | 接口地址、APPID、APPKEY、回调地址，含配置完整性检查 |
 
 聚合登录的 APPKEY 等敏感项保存在数据库 `site_settings` 表中，不写入任何源码文件，
 也不会随仓库提交。
+
+## 邮件与密码找回
+
+后台「站点设置 → 邮件设置」填写 SMTP 后，登录页的「忘记密码」会切换为邮箱自助重置：
+
+1. 用户在 `forgot_password.php` 填账号绑定的邮箱；
+2. 系统生成一次性 token（30 分钟内有效，仅存哈希）并发送重置链接；
+3. 用户打开 `reset_password.php?token=…` 设置新密码，token 立即作废。
+
+**登录用户名与发件地址是两个独立字段**：不少邮箱服务商要求用「账号名」登录，
+但 From 必须是完整邮箱地址，二者不同时分别填写即可。
+
+未配置 SMTP 时，页面自动回落到后台填写的「管理员联系方式」，不影响使用。
+用户的邮箱在「用户管理」里设置，可留空。
 
 ## 密码与安全
 
@@ -131,8 +150,8 @@
 1. 备份整站与数据库。
 2. 覆盖上传代码（保留 `app/config/sql.php` 与 `public/uploads/`）。
 3. 把网站运行目录改为 `public/`。
-4. 首次访问任意页面时会自动补建 `site_settings`、`announcements`、`user_bindings` 表，
-   并把 `users.password` 放宽到 255 位。
+4. 首次访问任意页面时会自动补建 `site_settings`、`announcements`、`user_bindings`、
+   `password_resets` 表，补 `users.email` 列，并把 `users.password` 放宽到 255 位。
 5. 进后台「站点设置」填站点名称与 Logo，去「聚合登录」填 APPKEY（2.x 的
    `Oauth.config.php` 已取消，配置改存数据库）。
 6. 检查 `public/install.php` 是否已删除。
