@@ -33,6 +33,11 @@ function settings_defaults(): array
         'smtp_from_email' => '',   // 发件地址
         'smtp_from_name'  => '',
 
+        // 注册
+        'reg_enabled'     => '0',   // 总开关
+        'reg_email'       => '1',   // 允许邮箱验证码注册
+        'reg_oauth'       => '1',   // 允许第三方一键注册
+
         // 自助重置密码
         'reset_enabled'   => '1',
         'reset_ttl'       => '30',  // 链接有效期（分钟）

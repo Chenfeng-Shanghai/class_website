@@ -71,6 +71,23 @@ function ensure_schema(mysqli $conn): void
 
     try {
         $conn->query(
+            "CREATE TABLE IF NOT EXISTS email_codes (
+                id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                email VARCHAR(190) NOT NULL,
+                code_hash CHAR(64) NOT NULL,
+                purpose VARCHAR(20) NOT NULL DEFAULT 'register',
+                expires_at DATETIME NOT NULL,
+                used_at DATETIME NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_email (email, purpose)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+        );
+    } catch (Throwable $e) {
+        // 同上
+    }
+
+    try {
+        $conn->query(
             "CREATE TABLE IF NOT EXISTS password_resets (
                 id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 user_id INT(11) UNSIGNED NOT NULL,

@@ -278,6 +278,9 @@ $conn->close();
     <?php endif ?>
 
     <p class="auth-foot">
+        <?php if (setting('reg_enabled', '0') === '1'): ?>
+            <a href="register.php">注册新账号</a> ·
+        <?php endif ?>
         <a href="forgot_password.php">忘记密码</a> ·
         <a href="login.php?guest=1">以游客身份浏览</a>
     </p>

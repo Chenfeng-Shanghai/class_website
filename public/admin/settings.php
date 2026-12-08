@@ -43,6 +43,13 @@ if (is_post()) {
             delete_uploaded($current['site_logo']);
             settings_save(['site_logo' => '']);
             flash('Logo 已移除。');
+        } elseif ($action === 'save_reg') {
+            settings_save([
+                'reg_enabled' => post('reg_enabled') === '1' ? '1' : '0',
+                'reg_email'   => post('reg_email') === '1' ? '1' : '0',
+                'reg_oauth'   => post('reg_oauth') === '1' ? '1' : '0',
+            ]);
+            flash('注册设置已保存。');
         } elseif ($action === 'save_mail') {
             settings_save([
                 'smtp_enabled'    => post('smtp_enabled') === '1' ? '1' : '0',
@@ -167,6 +174,36 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
         </label>
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">保存背景音乐</button>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">注册设置</h2>
+    <p class="hint">关闭总开关后，前台不再显示注册入口；已注册用户不受影响。</p>
+
+    <form method="post" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save_reg">
+
+        <label class="field field-check">
+            <input type="checkbox" name="reg_enabled" value="1" <?= $current['reg_enabled'] === '1' ? 'checked' : '' ?>>
+            <span>开放注册（总开关）</span>
+        </label>
+        <label class="field field-check">
+            <input type="checkbox" name="reg_email" value="1" <?= $current['reg_email'] === '1' ? 'checked' : '' ?>
+                <?= smtp_ready() ? '' : 'disabled' ?>>
+            <span>允许邮箱验证码注册<?= smtp_ready() ? '' : '（需先在下方配置 SMTP）' ?></span>
+        </label>
+        <label class="field field-check">
+            <input type="checkbox" name="reg_oauth" value="1" <?= $current['reg_oauth'] === '1' ? 'checked' : '' ?>
+                <?= oauth_is_configured() ? '' : 'disabled' ?>>
+            <span>允许第三方账号一键注册<?= oauth_is_configured() ? '' : '（需先配置聚合登录）' ?></span>
+        </label>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存注册设置</button>
+            <a class="btn" href="../register.php" target="_blank" rel="noreferrer">预览注册页</a>
         </div>
     </form>
 </section>

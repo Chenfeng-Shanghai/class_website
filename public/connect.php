@@ -187,12 +187,72 @@ if(isset($_GET['code'])){
                 exit();
                 
             } else {
-                // 未绑定且未登录，保存数据到session，跳转到登录页面进行绑定
-                $_SESSION['oauth_pending_bind'] = true;
-                
+                // 未绑定且未登录
                 $check_stmt->close();
+
+                $oauthRegOn = setting('reg_enabled', '0') === '1' && setting('reg_oauth', '1') === '1';
+
+                if ($oauthRegOn) {
+                    // 一键注册：第三方账号直接建号并绑定
+                    $nickname = trim((string) ($arr['nickname'] ?? ''));
+                    $base = preg_replace('/[^A-Za-z0-9_\x{4e00}-\x{9fa5}]/u', '', $nickname);
+                    $base = $base !== '' ? mb_substr($base, 0, 12) : '新同学';
+
+                    $username = $base;
+                    $suffix = 1;
+                    $chk = $conn->prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
+                    while (true) {
+                        $chk->bind_param('s', $username);
+                        $chk->execute();
+                        if (!$chk->get_result()->fetch_assoc()) {
+                            break;
+                        }
+                        $suffix++;
+                        $username = $base . $suffix;
+                        if ($suffix > 9999) {
+                            $username = $base . random_int(10000, 99999);
+                            break;
+                        }
+                    }
+                    $chk->close();
+
+                    $randomPass = bin2hex(random_bytes(12));
+                    $hash = pw_hash($randomPass);
+                    $ins = $conn->prepare('INSERT INTO users (username, password) VALUES (?, ?)');
+                    $ins->bind_param('ss', $username, $hash);
+                    $ins->execute();
+                    $newUserId = (int) $conn->insert_id;
+                    $ins->close();
+
+                    $bindNick = (string) ($arr['nickname'] ?? '');
+                    $bindAvatar = (string) ($arr['faceimg'] ?? '');
+                    $bind = $conn->prepare('INSERT INTO user_bindings (user_id, social_uid, oauth_type, access_token, nickname, avatar, create_time)
+                                            VALUES (?, ?, ?, ?, ?, ?, NOW())');
+                    $bind->bind_param('isssss', $newUserId, $openid, $type, $access_token, $bindNick, $bindAvatar);
+                    $bind->execute();
+                    $bind->close();
+
+                    if (file_exists(APP_LIB . '/logger.php')) {
+                        require_once APP_LIB . '/logger.php';
+                        if (function_exists('log_login')) {
+                            log_login($username);
+                        }
+                    }
+
+                    session_regenerate_id(true);
+                    $_SESSION['username'] = $username;
+                    $_SESSION['user_id']  = $newUserId;
+                    unset($_SESSION['is_guest'], $_SESSION['oauth_pending_bind']);
+
+                    $conn->close();
+                    echo "<script>alert('注册成功，已用" . addslashes((string) ($arr['nickname'] ?? '第三方账号')) . "登录'); window.location.href='index.php';</script>";
+                    exit();
+                }
+
+                // 未开放第三方注册：引导去绑定已有账号
+                $_SESSION['oauth_pending_bind'] = true;
                 $conn->close();
-                
+
                 echo "<script>
                         alert('该第三方账号未绑定，请先登录您的账号进行绑定。');
                         window.location.href='login.php';
