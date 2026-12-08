@@ -32,6 +32,9 @@ function settings_defaults(): array
         'smtp_from_email' => '',   // 发件地址
         'smtp_from_name'  => '',
 
+        // 在线聊天室
+        'chat_enabled'    => '1',
+
         // 注册
         'reg_enabled'     => '0',   // 总开关
         'reg_email'       => '1',   // 允许邮箱验证码注册
@@ -166,9 +169,8 @@ function settings_fetch_rows(): array
  */
 function site_music(): string
 {
-    global $conn;
-
-    if (!($conn instanceof mysqli)) {
+    $conn = db();
+    if (!$conn) {
         return '';
     }
 

@@ -52,6 +52,14 @@ if (is_post() && $ready) {
                 UNIQUE KEY uniq_username (username),
                 UNIQUE KEY uniq_email (email)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+            "CREATE TABLE IF NOT EXISTS chat_messages (
+                id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                username VARCHAR(50) NOT NULL,
+                content TEXT NOT NULL,
+                is_admin TINYINT(1) NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_created (created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
             "CREATE TABLE IF NOT EXISTS email_codes (
                 id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 email VARCHAR(190) NOT NULL,

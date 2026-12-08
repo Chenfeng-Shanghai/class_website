@@ -153,6 +153,7 @@ function admin_nav_items(): array
         'manage_quotes.php'      => ['语录管理', '❝'],
         'manage_music.php'       => ['背景音乐', '♪'],
         'manage_users.php'       => ['用户管理', '☺'],
+        'chat.php'               => ['聊天室', '💬'],
         'settings.php'           => ['站点设置', '⚙'],
         'oauth.php'              => ['聚合登录', '⇄'],
     ];

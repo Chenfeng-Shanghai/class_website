@@ -43,6 +43,9 @@ if (is_post()) {
             delete_uploaded($current['site_logo']);
             settings_save(['site_logo' => '']);
             flash('Logo 已移除。');
+        } elseif ($action === 'save_chat') {
+            settings_save(['chat_enabled' => post('chat_enabled') === '1' ? '1' : '0']);
+            flash('聊天室设置已保存。');
         } elseif ($action === 'save_reg') {
             settings_save([
                 'reg_enabled' => post('reg_enabled') === '1' ? '1' : '0',
@@ -149,6 +152,22 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
             <p class="hint">建议正方形 PNG，尺寸 128×128 以上，不超过 3 MB。留空时用站点名首字代替。</p>
         </div>
     </div>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">在线聊天室</h2>
+    <form method="post" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save_chat">
+        <label class="field field-check">
+            <input type="checkbox" name="chat_enabled" value="1" <?= $current['chat_enabled'] === '1' ? 'checked' : '' ?>>
+            <span>开启聊天室（关闭后前台入口与接口同时停用）</span>
+        </label>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <a class="btn" href="../chat.php" target="_blank" rel="noreferrer">打开聊天室</a>
+        </div>
+    </form>
 </section>
 
 <section class="panel">

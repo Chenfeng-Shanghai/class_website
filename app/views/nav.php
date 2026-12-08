@@ -57,6 +57,9 @@ $navLinks = [
     ['file' => 'class_album.php',  'label' => '班级相册'],
     ['file' => 'class_quotes.php', 'label' => '班级语录'],
 ];
+if (!$is_guest && chat_enabled()) {
+    $navLinks[] = ['file' => 'chat.php', 'label' => '聊天室'];
+}
 if (!$is_guest) {
     $navLinks[] = ['file' => 'my_account.php', 'label' => '我的账号'];
 }

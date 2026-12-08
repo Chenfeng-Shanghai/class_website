@@ -71,6 +71,21 @@ function ensure_schema(mysqli $conn): void
 
     try {
         $conn->query(
+            "CREATE TABLE IF NOT EXISTS chat_messages (
+                id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                username VARCHAR(50) NOT NULL,
+                content TEXT NOT NULL,
+                is_admin TINYINT(1) NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_created (created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+        );
+    } catch (Throwable $e) {
+        // 同上
+    }
+
+    try {
+        $conn->query(
             "CREATE TABLE IF NOT EXISTS email_codes (
                 id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 email VARCHAR(190) NOT NULL,
@@ -114,4 +129,32 @@ function ensure_schema(mysqli $conn): void
     } catch (Throwable $e) {
         // 旧库无权限时保持原样，登录仍按明文兼容处理
     }
+}
+
+/** 取一个可用的数据库连接；连接已关闭时按 sql.php 的常量重建 */
+function db(): ?mysqli
+{
+    global $conn, $servername, $username_db, $password_db, $dbname;
+
+    if ($conn instanceof mysqli) {
+        try {
+            if (@$conn->ping()) {
+                return $conn;
+            }
+        } catch (Throwable $e) {
+            // 连接已关闭，走下面的重建分支
+        }
+    }
+
+    if (!isset($servername, $username_db, $dbname)) {
+        return null;
+    }
+
+    $conn = @new mysqli($servername, $username_db, (string) $password_db, $dbname);
+    if ($conn->connect_error) {
+        $conn = null;
+        return null;
+    }
+    $conn->set_charset('utf8mb4');
+    return $conn;
 }
