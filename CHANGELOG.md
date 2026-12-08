@@ -33,6 +33,9 @@
 
 ### 修复
 
+- **配置了聚合登录却提示「尚未配置」**：`connect.php` 从数据库读取聚合登录参数，
+  但自身没有加载数据库连接，导致后台填好的 APPID/APPKEY 读不到。现已先加载配置再读取，
+  第三方登录入口恢复正常。
 - **相册/语录/我的账号导航栏被下推 28px**：`.page-inner` 的 `padding-top` 规则同时命中了
   `<body class="page-inner">`，导致整页下移；已把该规则限定为 `main.page-inner`。
 - **静态资源缓存**：`style.css` 的版本号改用文件修改时间（`asset_version()`），

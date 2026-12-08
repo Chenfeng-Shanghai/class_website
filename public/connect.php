@@ -12,6 +12,16 @@ ini_set('display_errors', 1);
 session_start();
 @header('Content-Type: text/html; charset=UTF-8');
 
+// 聚合登录配置保存在数据库，必须先建立连接再读取
+if (!file_exists(SQL_CONFIG)) {
+    exit('站点尚未安装，请先访问 install.php 完成安装。');
+}
+require SQL_CONFIG;
+ensure_schema($conn);
+if ($conn->connect_error) {
+    exit('数据库连接失败：' . $conn->connect_error);
+}
+
 // 读取聚合登录配置（保存在数据库，由后台「聚合登录」维护）
 $Oauth_config = oauth_config();
 if (!oauth_is_configured($Oauth_config)) {
@@ -48,15 +58,8 @@ if(isset($_GET['code'])){
             'full_data' => $arr
         ];
         
-        // 检查数据库连接
-        if (file_exists(SQL_CONFIG)) {
-            require SQL_CONFIG;
-ensure_schema($conn);
-            
-            if ($conn->connect_error) {
-                die("数据库连接失败: " . $conn->connect_error);
-            }
-            
+        // 数据库连接已在上方建立
+        if (isset($conn) && !$conn->connect_error) {
             // 检查该第三方账号是否已绑定
             $check_sql = "SELECT ub.*, u.username FROM user_bindings ub 
                          JOIN users u ON ub.user_id = u.id 
