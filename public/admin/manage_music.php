@@ -9,46 +9,65 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
 
 // 处理音乐上传
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_music'])) {
+    csrf_verify();
+
     $target_dir = APP_PUBLIC . '/music/';
     if (!file_exists($target_dir)) {
         mkdir($target_dir, 0777, true);
     }
 
-    $target_file = $target_dir . basename($_FILES["music"]["name"]);
-    $uploadOk = 1;
-    $musicFileType = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
+    if (!isset($_FILES['music']) || $_FILES['music']['error'] !== UPLOAD_ERR_OK) {
+        echo "<script>alert('请选择要上传的音乐文件'); window.location.href='manage_music.php';</script>";
+        exit();
+    }
 
-    // 检查文件类型
-    if ($musicFileType != "mp3" && $musicFileType != "wav") {
+    $tmp   = $_FILES['music']['tmp_name'];
+    $ext   = strtolower(pathinfo((string) $_FILES['music']['name'], PATHINFO_EXTENSION));
+    $allow = ['mp3' => 'audio/mpeg', 'wav' => 'audio/wav'];
+
+    if (!isset($allow[$ext])) {
         echo "<script>alert('只允许上传 MP3 和 WAV 文件'); window.location.href='manage_music.php';</script>";
         exit();
     }
 
-    // 上传文件
-    if (move_uploaded_file($_FILES["music"]["tmp_name"], $target_file)) {
-        if (!file_exists(SQL_CONFIG)) {
-    header('Location: ../install.php');
-    exit;
-}
-require SQL_CONFIG;
-ensure_schema($conn);
-        $musicPath = "music/" . basename($_FILES["music"]["name"]);
-        $sql = "INSERT INTO music (music_path) VALUES ('$musicPath')";
-        if ($conn->query($sql) === TRUE) {
-            $_SESSION['music_url'] = $musicPath;
-            echo "<script>alert('音乐上传成功！'); window.location.href='manage_music.php';</script>";
-        } else {
-            echo "<script>alert('上传失败: " . $conn->error . "'); window.location.href='manage_music.php';</script>";
-        }
-
-        
-    } else {
-        echo "<script>alert('上传失败'); window.location.href='manage_music.php';</script>";
+    // 大小上限 30MB
+    if ((int) $_FILES['music']['size'] > 30 * 1024 * 1024) {
+        echo "<script>alert('音乐文件不能超过 30MB'); window.location.href='manage_music.php';</script>";
+        exit();
     }
+
+    // 读文件头判断真实类型，不只看扩展名
+    if (class_exists('finfo')) {
+        $fi = new finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $fi->file($tmp);
+        if ($mime !== '' && strpos($mime, 'audio') !== 0 && strpos($mime, 'application/octet-stream') !== 0) {
+            echo "<script>alert('文件内容不是有效的音频'); window.location.href='manage_music.php';</script>";
+            exit();
+        }
+    }
+
+    // 随机文件名，避免覆盖与畸形文件名
+    $new_name = bin2hex(random_bytes(8)) . '.' . $ext;
+    $target_file = $target_dir . $new_name;
+
+    if (move_uploaded_file($tmp, $target_file)) {
+        $musicPath = 'music/' . $new_name;
+
+        $ins = $conn->prepare('INSERT INTO music (music_path) VALUES (?)');
+        $ins->bind_param('s', $musicPath);
+        $ins->execute();
+        $ins->close();
+
+        echo "<script>alert('音乐上传成功！'); window.location.href='manage_music.php';</script>";
+        exit();
+    }
+
+    echo "<script>alert('上传失败'); window.location.href='manage_music.php';</script>";
+    exit();
 }
 
-// 处理音乐删除
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_music'])) {
+    csrf_verify();
     $musicId = $_POST['music_id'];
 
     require SQL_CONFIG;
@@ -108,6 +127,7 @@ $result = $conn->query($sql);
 
         <!-- 上传音乐表单 -->
         <form class="upload-music-form" action="manage_music.php" method="post" enctype="multipart/form-data">
+        <?= csrf_field() ?>
             <h3>上传音乐</h3>
             <div class="form-group">
                 <label for="music">选择音乐文件 (MP3 或 WAV):</label>
@@ -127,6 +147,7 @@ $result = $conn->query($sql);
                     echo "</div>";
                     echo "<div class='music-actions'>";
                     echo "<form action='manage_music.php' method='post'>";
+                    echo csrf_field();
                     echo "<input type='hidden' name='music_id' value='" . $row['id'] . "'>";
                     echo "<button type='submit' name='delete_music' class='btn btn-sm btn-danger'>删除</button>";
                     echo "</form>";

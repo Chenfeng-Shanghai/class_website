@@ -19,17 +19,68 @@ $result = $conn->query($sql);
 if ($result->num_rows > 0) {
     $announcement = $result->fetch_assoc();
     
-    // ========== 1. 安全HTML过滤 ==========
-    function safe_html($html) {
-        if (empty($html)) return '';
-        $allowed_tags = '<b><strong><i><em><u><br><p><div><span><h1><h2><h3><h4><h5><h6><ul><ol><li>';
-        $html = strip_tags($html, $allowed_tags);
-        $html = preg_replace('/on\w+\s*=\s*["\'][^"\']*["\']/i', '', $html);
-        $html = preg_replace('/javascript\s*:/i', '', $html);
-        $html = preg_replace('/data\s*:/i', '', $html);
-        return $html;
+    // ========== 1. 安全HTML过滤（DOM 白名单） ==========
+    // 只保留白名单标签、丢弃全部属性；脚本类标签整段丢弃。
+    function safe_html(string $html): string
+    {
+        if ($html === '') {
+            return '';
+        }
+        $allowed = ['b', 'strong', 'i', 'em', 'u', 'br', 'p', 'div', 'span',
+                    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li'];
+
+        // 没装 DOM 扩展时降级：当作纯文本输出，宁可不排版也不留 XSS
+        if (!class_exists('DOMDocument')) {
+            return nl2br(htmlspecialchars($html, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+        }
+
+        $doc  = new DOMDocument('1.0', 'UTF-8');
+        $prev = libxml_use_internal_errors(true);
+        $doc->loadHTML(
+            '<?xml encoding="UTF-8"?><div id="__root__">' . $html . '</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+
+        $root = null;
+        foreach ($doc->getElementsByTagName('div') as $node) {
+            if ($node->getAttribute('id') === '__root__') {
+                $root = $node;
+                break;
+            }
+        }
+        if (!$root) {
+            return '';
+        }
+        return safe_html_children($root, $allowed);
     }
-    
+
+    function safe_html_children(DOMNode $node, array $allowed): string
+    {
+        $out = '';
+        foreach ($node->childNodes as $child) {
+            if ($child->nodeType === XML_TEXT_NODE) {
+                $out .= htmlspecialchars($child->nodeValue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                continue;
+            }
+            if ($child->nodeType !== XML_ELEMENT_NODE) {
+                continue;
+            }
+            $tag = strtolower($child->nodeName);
+            if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math'], true)) {
+                continue;
+            }
+            if (!in_array($tag, $allowed, true)) {
+                // 不在白名单的标签：丢掉标签本身，保留其中文字
+                $out .= safe_html_children($child, $allowed);
+                continue;
+            }
+            $out .= '<' . $tag . '>' . safe_html_children($child, $allowed) . '</' . $tag . '>';
+        }
+        return $out;
+    }
+
     // ========== 2. 视频嵌入 ==========
     function generateVideoEmbed($video_url, $video_type = null) {
         if (empty($video_url)) return '';

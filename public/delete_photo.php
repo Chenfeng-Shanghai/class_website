@@ -19,18 +19,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit();
 }
 
-$photoId = $_POST['photo_id'];
-$current_user = $_SESSION['username'];
+csrf_verify();
 
-$sql = "SELECT photo_path FROM photos WHERE id = ?";
+$photoId = (int) ($_POST['photo_id'] ?? 0);
+$current_user = (string) $_SESSION['username'];
+
+$sql = "SELECT photo_path, uploader FROM photos WHERE id = ?";
 $stmt = $conn->prepare($sql);
 $stmt->bind_param("i", $photoId);
 $stmt->execute();
-$stmt->store_result();
-$stmt->bind_result($photoPath);
-$stmt->fetch();
+$res = $stmt->get_result();
+$photo = $res ? $res->fetch_assoc() : null;
 
-if ($stmt->num_rows > 0) {
+// 只有上传者本人或管理员可以删除
+if ($photo && ((string) $photo['uploader'] === $current_user || user_is_admin($current_user))) {
+    $photoPath = (string) $photo['photo_path'];
     $upload_dir = APP_UPLOADS . '/';
     $file_path = $upload_dir . $photoPath;
     if (file_exists($file_path)) {
@@ -41,14 +44,14 @@ if ($stmt->num_rows > 0) {
     $deleteStmt = $conn->prepare($deleteSql);
     $deleteStmt->bind_param("i", $photoId);
     if ($deleteStmt->execute()) {
-        echo "<script>alert('文件删除成功！'); window.location.href='../class_album.php';</script>";
+        echo "<script>alert('文件删除成功！'); window.location.href='class_album.php';</script>";
     } else {
-        echo "<script>alert('删除失败: " . $conn->error . "'); window.location.href='../class_album.php';</script>";
+        echo "<script>alert('删除失败: " . $conn->error . "'); window.location.href='class_album.php';</script>";
     }
 
     $deleteStmt->close();
 } else {
-    echo "<script>alert('文件不存在'); window.location.href='../class_album.php';</script>";
+    echo "<script>alert('照片不存在，或你没有权限删除'); window.location.href='class_album.php';</script>";
 }
 
 $stmt->close();

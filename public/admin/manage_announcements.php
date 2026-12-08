@@ -16,6 +16,7 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
 
 // 处理表单提交
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verify();
     if (isset($_POST['add_announcement'])) {
         $title = trim($_POST['title']);
         $content = trim($_POST['content']);
@@ -152,6 +153,7 @@ $active_count = $active_result->fetch_assoc()['count'];
         <div class="announcement-form">
             <h3>添加新公告</h3>
             <form action="" method="post">
+        <?= csrf_field() ?>
                 <div class="form-group">
                     <label for="title">公告标题 *</label>
                     <input type="text" id="title" name="title" required placeholder="请输入公告标题">
@@ -199,7 +201,7 @@ $active_count = $active_result->fetch_assoc()['count'];
                             </span>
                         </div>
                         
-                        <div class="announcement-content" id="content-<?php echo $row['id']; ?>">
+                        <div class="announcement-content" id="content-<?php echo (int) $row['id']; ?>">
                             <?php 
                             // 显示内容预览
                             $content_preview = strip_tags($row['content']);
@@ -212,7 +214,7 @@ $active_count = $active_result->fetch_assoc()['count'];
                         </div>
                         
                         <?php if (mb_strlen(strip_tags($row['content']), 'UTF-8') > 200): ?>
-                            <span class="toggle-content" onclick="toggleContent(<?php echo $row['id']; ?>)">显示完整内容</span>
+                            <span class="toggle-content" onclick="toggleContent(<?php echo (int) $row['id']; ?>)">显示完整内容</span>
                         <?php endif; ?>
                         
                         <?php if (!empty($row['video_url'])): ?>
@@ -235,7 +237,8 @@ $active_count = $active_result->fetch_assoc()['count'];
                         <!-- 编辑表单 -->
                         <div class="announcement-actions">
                             <form action="" method="post" style="width: 100%;">
-                                <input type="hidden" name="announcement_id" value="<?php echo $row['id']; ?>">
+        <?= csrf_field() ?>
+                                <input type="hidden" name="announcement_id" value="<?php echo (int) $row['id']; ?>">
                                 
                                 <div class="form-group" style="margin-bottom: 10px;">
                                     <input type="text" name="title" value="<?php echo htmlspecialchars($row['title']); ?>" required>
@@ -252,15 +255,15 @@ $active_count = $active_result->fetch_assoc()['count'];
                                 </div>
                                 
                                 <div class="checkbox-group" style="margin-bottom: 10px;">
-                                    <input type="checkbox" id="allow_html_<?php echo $row['id']; ?>" 
+                                    <input type="checkbox" id="allow_html_<?php echo (int) $row['id']; ?>" 
                                            name="allow_html" value="1" <?php echo $row['allow_html'] ? 'checked' : ''; ?>>
-                                    <label for="allow_html_<?php echo $row['id']; ?>">允许HTML</label>
+                                    <label for="allow_html_<?php echo (int) $row['id']; ?>">允许HTML</label>
                                 </div>
                                 
                                 <div class="checkbox-group" style="margin-bottom: 10px;">
-                                    <input type="checkbox" id="is_active_<?php echo $row['id']; ?>" 
+                                    <input type="checkbox" id="is_active_<?php echo (int) $row['id']; ?>" 
                                            name="is_active" value="1" <?php echo $row['is_active'] ? 'checked' : ''; ?>>
-                                    <label for="is_active_<?php echo $row['id']; ?>">启用显示</label>
+                                    <label for="is_active_<?php echo (int) $row['id']; ?>">启用显示</label>
                                 </div>
                                 
                                 <div class="form-actions" style="margin-top: 10px;">

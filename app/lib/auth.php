@@ -55,3 +55,66 @@ function random_password(int $length = 12): string
     }
     return $out;
 }
+
+/* ---------- 登录限速 ---------- */
+
+/** 客户端 IP（取不到就记 0.0.0.0） */
+function client_ip(): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
+}
+
+/**
+ * 是否因失败次数过多被暂时封锁
+ * 规则：同一账号或同一 IP，10 分钟内失败 ≥ 5 次即封锁。
+ */
+function login_throttle_blocked(string $username): bool
+{
+    $db = db();
+    if (!$db) {
+        return false;
+    }
+    $ip  = client_ip();
+    $stmt = $db->prepare(
+        'SELECT COUNT(*) AS c FROM login_attempts
+         WHERE success = 0 AND created_at > DATE_SUB(NOW(), INTERVAL 10 MINUTE)
+           AND (username = ? OR ip = ?)'
+    );
+    if (!$stmt) {
+        return false;
+    }
+    $stmt->bind_param('ss', $username, $ip);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return (int) ($row['c'] ?? 0) >= 5;
+}
+
+/** 记录一次登录尝试 */
+function login_record_attempt(string $username, bool $success): void
+{
+    $db = db();
+    if (!$db) {
+        return;
+    }
+    $ip   = client_ip();
+    $flag = $success ? 1 : 0;
+    $stmt = $db->prepare('INSERT INTO login_attempts (username, ip, success) VALUES (?, ?, ?)');
+    if (!$stmt) {
+        return;
+    }
+    $stmt->bind_param('ssi', $username, $ip, $flag);
+    $stmt->execute();
+    $stmt->close();
+
+    // 成功登录后清空该账号的失败记录
+    if ($success) {
+        $del = $db->prepare('DELETE FROM login_attempts WHERE username = ? AND success = 0');
+        if ($del) {
+            $del->bind_param('s', $username);
+            $del->execute();
+            $del->close();
+        }
+    }
+}

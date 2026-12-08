@@ -15,16 +15,24 @@ if (empty($_SESSION['admin_logged_in'])) {
 
 $current = settings_all();
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-$suggestedCallback = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . '/connect.php';
+$suggestedHost = (string) ($_SERVER['SERVER_NAME'] ?? 'localhost');
+if (!filter_var($suggestedHost, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
+    $suggestedHost = 'localhost';
+}
+$suggestedCallback = $scheme . '://' . $suggestedHost . '/connect.php';
 
 if (is_post()) {
     csrf_verify();
     settings_save([
         'oauth_apiurl'   => post('apiurl'),
         'oauth_appid'    => post('appid'),
-        'oauth_appkey'   => post('appkey'),
         'oauth_callback' => post('callback'),
     ]);
+    // APPKEY 留空表示不修改，避免明文回显
+    $appkey = (string) ($_POST['appkey'] ?? '');
+    if ($appkey !== '') {
+        settings_save(['oauth_appkey' => $appkey]);
+    }
     flash('聚合登录配置已保存。');
     redirect('oauth.php');
 }
@@ -60,7 +68,7 @@ $configured = oauth_is_configured($config);
         </label>
         <label class="field">
             <span>APPKEY（密钥）</span>
-            <input type="password" name="appkey" value="<?= e($config['appkey']) ?>" autocomplete="new-password">
+            <input type="password" name="appkey" value="" placeholder="<?= $config['appkey'] !== '' ? '已设置，留空则不修改' : '粘贴 APPKEY' ?>" autocomplete="new-password">
         </label>
         <label class="field field-wide">
             <span>回调地址 callback</span>

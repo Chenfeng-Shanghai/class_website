@@ -15,6 +15,7 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verify();
     $eventDescription = $_POST['event_description'];
     $eventDate = $_POST['event_date'];
     $eventTime = $_POST['event_time'];
@@ -66,7 +67,7 @@ $event = $eventResult->num_rows > 0 ? $eventResult->fetch_assoc() : null;
             <div class="event-details">
                 <div class="event-detail-item">
                     <strong>事件描述</strong>
-                    <p><?= $event ? $event['event_description'] : '暂无事件' ?></p>
+                    <p><?= $event ? e($event['event_description']) : '暂无事件' ?></p>
                 </div>
                 <div class="event-detail-item">
                     <strong>事件日期</strong>
@@ -80,10 +81,11 @@ $event = $eventResult->num_rows > 0 ? $eventResult->fetch_assoc() : null;
         </div>
 
         <form class="event-form" method="post" action="process_event.php">
+        <?= csrf_field() ?>
             <h3>修改大事件</h3>
             <div class="form-group">
                 <label for="event-description">事件描述</label>
-                <input type="text" id="event-description" name="event_description" required value="<?= $event ? $event['event_description'] : '' ?>">
+                <input type="text" id="event-description" name="event_description" required value="<?= $event ? e($event['event_description']) : '' ?>">
             </div>
             <div class="form-group">
                 <label for="event-date">事件日期 (YYYY-MM-DD)</label>

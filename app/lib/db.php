@@ -59,6 +59,15 @@ function ensure_schema(mysqli $conn): void
 
     // 用户邮箱（自助找回密码用）
     try {
+        $col = $conn->query("SHOW COLUMNS FROM email_codes LIKE 'attempts'");
+        if ($col && $col->num_rows === 0) {
+            $conn->query("ALTER TABLE email_codes ADD COLUMN attempts INT(11) NOT NULL DEFAULT 0");
+        }
+    } catch (Throwable $e) {
+        // 忽略
+    }
+
+    try {
         $col = $conn->query("SHOW COLUMNS FROM users LIKE 'email'");
         $hasEmail = $col && $col->num_rows > 0;
         if (!$hasEmail) {
@@ -67,6 +76,22 @@ function ensure_schema(mysqli $conn): void
         }
     } catch (Throwable $e) {
         // 无权限时忽略
+    }
+
+    try {
+        $conn->query(
+            "CREATE TABLE IF NOT EXISTS login_attempts (
+                id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                username VARCHAR(50) NOT NULL,
+                ip VARCHAR(45) NOT NULL,
+                success TINYINT(1) NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_user (username, created_at),
+                KEY idx_ip (ip, created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+        );
+    } catch (Throwable $e) {
+        // 同上
     }
 
     try {

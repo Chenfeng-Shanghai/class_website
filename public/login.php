@@ -53,12 +53,16 @@ if (isset($_GET['guest'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username']);
-    $password = $_POST['password'];
+    csrf_verify();
+
+    $username = post('username');
+    $password = (string) ($_POST['password'] ?? '');
 
     // 验证输入
-    if (empty($username) || empty($password)) {
+    if ($username === '' || $password === '') {
         $error = "用户名和密码不能为空";
+    } elseif (login_throttle_blocked($username)) {
+        $error = "失败次数过多，请 10 分钟后再试。";
     } else {
         $sql = "SELECT * FROM users WHERE username = ? AND is_banned = 0";
         $stmt = $conn->prepare($sql);
@@ -73,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($result->num_rows > 0) {
                 $row = $result->fetch_assoc();
                 [$pwOk, $pwNeedsUpgrade] = pw_check((string) $password, (string) $row['password']);
+                login_record_attempt($username, $pwOk);
                 if ($pwOk) {
                     if ($pwNeedsUpgrade) {
                         pw_upgrade($conn, (string) $row['username'], (string) $password);
@@ -203,6 +208,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = "用户名或密码错误";
                 }
             } else {
+                // 用户不存在也记一次失败，防止被用来枚举账号
+                login_record_attempt($username, false);
                 $error = "用户名或密码错误";
             }
             
@@ -233,6 +240,7 @@ $conn->close();
     <?php endif ?>
 
     <form action="login.php" method="post" class="form">
+        <?= csrf_field() ?>
         <label class="field">
             <span>用户名</span>
             <input type="text" name="username" id="username" autocomplete="username" required autofocus>

@@ -6,8 +6,10 @@ require_once __DIR__ . '/../app/bootstrap.php';
 **/
 
 // 开启错误显示
+// 线上不显示 PHP 错误细节，避免泄露路径与 SQL
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 
 session_start();
 @header('Content-Type: text/html; charset=UTF-8');
@@ -34,7 +36,10 @@ if (!file_exists(APP_LIB . '/Oauth.class.php')) {
 }
 require_once APP_LIB . '/Oauth.class.php';
 
-$type = isset($_GET['type']) ? $_GET['type'] : 'qq';
+$type = isset($_GET['type']) ? (string) $_GET['type'] : 'qq';
+if (!in_array($type, ['qq', 'wx', 'alipay', 'sina'], true)) {
+    $type = 'qq';
+}
 
 if(isset($_GET['code'])){
     if($_GET['state'] != ($_SESSION['Oauth_state'] ?? '')){

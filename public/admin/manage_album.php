@@ -16,6 +16,7 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
 
 /* ---------- 删除处理（保持原样） ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_photo'])) {
+    csrf_verify();
     $photoId = $_POST['photo_id'];
 
     $sql = "SELECT photo_path FROM photos WHERE id = ?";
@@ -97,6 +98,7 @@ $result = $conn->query($sql);
                 /* 删除按钮 */
                 echo "<div class='photo-actions'>
                         <form action='' method='post' style='margin-top:10px;' data-confirm='确定删除这张照片？'>
+        <?= csrf_field() ?>
                           <input type='hidden' name='photo_id' value='".$row['id']."'>
                           <button type='submit' name='delete_photo' class='btn btn-sm btn-danger'>删除</button>
                         </form>

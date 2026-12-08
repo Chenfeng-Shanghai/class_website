@@ -18,6 +18,7 @@ $username = (string) $_SESSION['username'];
 $error = '';
 
 if (is_post()) {
+    csrf_verify();
     $current = (string) ($_POST['current_password'] ?? '');
     $next    = (string) ($_POST['new_password'] ?? '');
     $confirm = (string) ($_POST['confirm_password'] ?? '');
@@ -66,6 +67,7 @@ if (is_post()) {
     <?php endif ?>
 
     <form method="post" class="form">
+        <?= csrf_field() ?>
         <label class="field">
             <span>当前密码</span>
             <input type="password" name="current_password" autocomplete="current-password" required>

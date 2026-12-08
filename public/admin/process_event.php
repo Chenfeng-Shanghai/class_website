@@ -15,7 +15,9 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $eventDescription = $_POST['event_description'];
+    csrf_verify();
+
+    $eventDescription = post('event_description');
     $eventDate = $_POST['event_date'];
     $eventTime = $_POST['event_time'];
     $eventDateTime = $eventDate . ' ' . $eventTime . ':00';

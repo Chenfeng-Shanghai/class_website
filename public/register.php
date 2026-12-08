@@ -92,7 +92,7 @@ if (is_post() && $regEnabled) {
             $error = '两次输入的密码不一致。';
         } else {
             // 校验验证码
-            $stmt = $conn->prepare('SELECT id, code_hash FROM email_codes
+            $stmt = $conn->prepare('SELECT id, code_hash, attempts FROM email_codes
                                     WHERE email = ? AND purpose = "register" AND used_at IS NULL AND expires_at > NOW()
                                     ORDER BY id DESC LIMIT 1');
             $stmt->bind_param('s', $email);
@@ -100,7 +100,16 @@ if (is_post() && $regEnabled) {
             $row = $stmt->get_result()->fetch_assoc();
             $stmt->close();
 
-            if (!$row || !hash_equals($row['code_hash'], hash('sha256', $code))) {
+            if ($row && (int) $row['attempts'] >= 5) {
+                $error = '验证码错误次数过多，请重新获取。';
+            } elseif (!$row || !hash_equals($row['code_hash'], hash('sha256', $code))) {
+                // 记一次失败，超过 5 次这条验证码作废
+                if ($row) {
+                    $up = $conn->prepare('UPDATE email_codes SET attempts = attempts + 1 WHERE id = ?');
+                    $up->bind_param('i', $row['id']);
+                    $up->execute();
+                    $up->close();
+                }
                 $error = '验证码不正确或已过期。';
             } else {
                 $dup = $conn->prepare('SELECT id FROM users WHERE username = ? OR email = ? LIMIT 1');

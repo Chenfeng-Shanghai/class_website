@@ -29,6 +29,7 @@ $optional = [
 ];
 
 if (is_post() && $ready) {
+    csrf_verify();
     $servername  = post('servername', 'localhost');
     $username_db = post('username_db');
     $password_db = (string) ($_POST['password_db'] ?? '');
@@ -59,6 +60,15 @@ if (is_post() && $ready) {
                 is_admin TINYINT(1) NOT NULL DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 KEY idx_created (created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+            "CREATE TABLE IF NOT EXISTS login_attempts (
+                id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                username VARCHAR(50) NOT NULL,
+                ip VARCHAR(45) NOT NULL,
+                success TINYINT(1) NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_user (username, created_at),
+                KEY idx_ip (ip, created_at)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
             "CREATE TABLE IF NOT EXISTS email_codes (
                 id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -214,6 +224,7 @@ if (is_post() && $ready) {
         </ul>
 
         <form method="post" class="form">
+            <?= csrf_field() ?>
             <label class="field">
                 <span>数据库地址</span>
                 <input type="text" name="servername" value="localhost" required>

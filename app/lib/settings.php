@@ -59,9 +59,27 @@ function settings_all(): array
 
     $cache = settings_defaults();
     $rows = settings_fetch_rows();
+    $secretKeys = secret_keys();
+    $db = db();
     foreach ($rows as $key => $value) {
         if (array_key_exists($key, $cache)) {
-            $cache[$key] = $value;
+            if (in_array($key, $secretKeys, true)) {
+                // 老数据是明文：首次读取时顺手加密迁移，之后只存密文
+                if ($value !== '' && !secret_is_encrypted($value) && $db) {
+                    $enc = secret_encrypt($value);
+                    if ($enc !== $value) {
+                        $up = $db->prepare('UPDATE site_settings SET svalue = ? WHERE skey = ?');
+                        if ($up) {
+                            $up->bind_param('ss', $enc, $key);
+                            $up->execute();
+                            $up->close();
+                        }
+                    }
+                }
+                $cache[$key] = secret_decrypt($value);
+            } else {
+                $cache[$key] = $value;
+            }
         }
     }
 
@@ -97,9 +115,13 @@ function settings_save(array $values): void
         throw new RuntimeException('无法准备保存语句: ' . $conn->error);
     }
 
+    $secretKeys = secret_keys();
     foreach ($values as $key => $value) {
         $key = (string) $key;
         $value = (string) $value;
+        if (in_array($key, $secretKeys, true)) {
+            $value = secret_encrypt($value);
+        }
         $stmt->bind_param('ss', $key, $value);
         $stmt->execute();
     }

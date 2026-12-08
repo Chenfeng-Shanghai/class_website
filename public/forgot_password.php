@@ -56,7 +56,13 @@ if (is_post()) {
 
                 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
                 $dir    = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
-                $link   = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $dir . '/reset_password.php?token=' . $token;
+
+                // 只用站点自身配置的域名，绝不用 Host 头（防 Host 注入）
+                $host = (string) ($_SERVER['SERVER_NAME'] ?? '');
+                if ($host === '' || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false) {
+                    $host = 'localhost';
+                }
+                $link = $scheme . '://' . $host . $dir . '/reset_password.php?token=' . $token;
 
                 $body = '<p>你好，<strong>' . e($user['username']) . '</strong>：</p>'
                     . '<p>我们收到了重置密码的请求。点击下面的按钮设置新密码，链接 ' . $ttlMinutes . ' 分钟内有效。</p>'

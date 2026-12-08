@@ -34,12 +34,32 @@ define('SQL_CONFIG', APP_CONFIG . '/sql.php');
 
 // 公共库
 require_once __DIR__ . '/version.php';
+
+/* ---------- 会话安全（必须在 session_start 之前设置） ---------- */
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+ini_set('session.cookie_httponly', '1');
+ini_set('session.cookie_samesite', 'Lax');
+if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+    ini_set('session.cookie_secure', '1');
+}
+/* ---------- 基础安全响应头 ---------- */
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
 require_once __DIR__ . '/lib/helpers.php';
 require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/settings.php';
 require_once __DIR__ . '/lib/chat.php';
 require_once __DIR__ . '/lib/attribution.php';
+require_once __DIR__ . '/lib/secrets.php';
 require_once __DIR__ . '/lib/upload.php';
 require_once __DIR__ . '/lib/mailer.php';
 require_once __DIR__ . '/lib/layout.php';

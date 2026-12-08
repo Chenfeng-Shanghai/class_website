@@ -1,5 +1,49 @@
 # 更新日志
 
+## 3.5.0（安全修复版）
+
+对全站做了一轮安全审计，修复 17 项问题。
+
+### 高危
+
+- **相册描述 SQL 注入**：`class_album.php` 上传写库改为预处理语句，
+  描述里的引号不再能拼接 SQL。
+- **越权删除照片**：`delete_photo.php` 原先只校验登录，任何登录用户都能按 ID 删除任意照片；
+  现在要求「本人或管理员」才能删。
+- **公告存储型 XSS**：`get_announcement.php` 的 HTML 过滤由正则改为 DOM 白名单，
+  丢弃全部属性，`<b onclick=...>` 这类写法不再能执行脚本；脚本类标签整段丢弃。
+
+### 中危
+
+- **OAuth SDK 恢复 HTTPS 证书校验**：原先关闭了 `VERIFYPEER` / `VERIFYHOST`，
+  授权 code 与 token 可被中间人截获。
+- **CSRF 覆盖补全**：登录、改密、相册上传/删除、公告、大事件、音乐、安装等
+  13 处写操作全部加上 token。
+- **会话加固**：Cookie 增加 `HttpOnly` / `SameSite=Lax` / `Secure`（HTTPS 下），
+  并开启 `session.use_strict_mode`。
+- **登录限速**：同一账号或 IP 10 分钟内失败 5 次即锁定，前后台都生效。
+- **邮箱验证码尝试上限**：同一条验证码错误 5 次即作废。
+- **找回密码链接不再信任 Host 头**：改用 `SERVER_NAME`，防 Host 注入。
+- **关闭线上错误回显**（`connect.php`）。
+
+### 低危
+
+- **音乐上传**：随机文件名、30MB 上限、MIME 内容校验；入库改预处理（消除注入）。
+- **相册上传**：随机文件名（不再同名覆盖）、图片内容校验、视频 100MB 上限。
+- **敏感配置加密存储**：SMTP 密码与聚合登录 APPKEY 用 AES-256-GCM 加密，
+  密钥存 `app/config/secret.key`（web 根外、0600）；后台不再明文回显 APPKEY。
+- **删除死代码入口**：`process_login.php`、`oauth_callback.php`。
+- **OAuth type 白名单**：只接受 qq / wx / alipay / sina。
+- **安全响应头**：`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、
+  `Permissions-Policy`、`HSTS`。
+- **后台输出转义**：大事件描述等改用 `e()` 输出。
+
+### 升级注意
+
+- 旧的明文 SMTP 密码 / APPKEY 会在首次读取时自动加密，无需手动处理。
+- 新增 `login_attempts` 表与 `email_codes.attempts` 列，访问任意页面自动创建。
+- `app/config/secret.key` 不要提交、不要外泄；丢失后已加密的配置需要重新填写。
+
 ## 3.4.0
 
 ### 新增

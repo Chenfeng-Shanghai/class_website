@@ -17,29 +17,38 @@ if (isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true
 $error = '';
 
 if (is_post()) {
+    csrf_verify();
+
     $adminUsername = post('username');
     $adminPassword = (string) ($_POST['password'] ?? '');
 
-    $stmt = $conn->prepare('SELECT id, username, password FROM users WHERE username = ? AND is_admin = 1 LIMIT 1');
-    $stmt->bind_param('s', $adminUsername);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    if (login_throttle_blocked($adminUsername)) {
+        $error = '失败次数过多，请 10 分钟后再试。';
+    } else {
+        $stmt = $conn->prepare('SELECT id, username, password FROM users WHERE username = ? AND is_admin = 1 LIMIT 1');
+        $stmt->bind_param('s', $adminUsername);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
 
-    if ($row) {
-        [$ok, $needsRehash] = pw_check($adminPassword, (string) $row['password']);
-        if ($ok) {
-            if ($needsRehash) {
-                pw_upgrade($conn, (string) $row['username'], $adminPassword);
+        if ($row) {
+            [$ok, $needsRehash] = pw_check($adminPassword, (string) $row['password']);
+            login_record_attempt($adminUsername, $ok);
+            if ($ok) {
+                if ($needsRehash) {
+                    pw_upgrade($conn, (string) $row['username'], $adminPassword);
+                }
+                session_regenerate_id(true);
+                $_SESSION['admin_logged_in'] = true;
+                $_SESSION['admin_username'] = (string) $row['username'];
+                $_SESSION['admin_id'] = (int) $row['id'];
+                redirect('index.php');
             }
-            session_regenerate_id(true);
-            $_SESSION['admin_logged_in'] = true;
-            $_SESSION['admin_username'] = (string) $row['username'];
-            $_SESSION['admin_id'] = (int) $row['id'];
-            redirect('index.php');
+        } else {
+            login_record_attempt($adminUsername, false);
         }
+        $error = '用户名或密码不正确。';
     }
-    $error = '用户名或密码不正确。';
 }
 ?>
 <?php page_open('后台登录', 'page-center', '../assets/'); ?>
@@ -53,6 +62,7 @@ if (is_post()) {
     <?php endif ?>
 
     <form method="post" class="form">
+        <?= csrf_field() ?>
         <label class="field">
             <span>管理员账号</span>
             <input type="text" name="username" autocomplete="username" required autofocus>

@@ -12,55 +12,95 @@ if (!isset($_SESSION['username']) && !$is_guest_album) { header("Location: login
 /* ---------- 实时管理员身份 ---------- */
 $is_admin = 0;
 if (!$is_guest_album) {
-    $rs   = $conn->query("SELECT is_admin FROM users WHERE username='{$_SESSION['username']}' LIMIT 1");
-    $user = $rs->fetch_assoc();
-    $is_admin = (int)($user['is_admin'] ?? 0);
+    $is_admin = user_is_admin((string) $_SESSION['username']) ? 1 : 0;
 }
 
 /* =========================  上传处理  ========================= */
 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if ($is_guest_album) { echo "<script>alert('游客无权上传'); window.location.href='class_album.php';</script>"; exit(); }
+    csrf_verify();
+
+    if ($is_guest_album) {
+        echo "<script>alert('游客无权上传'); window.location.href='class_album.php';</script>";
+        exit();
+    }
+
     $target_dir = APP_UPLOADS . '/';
-    if (!file_exists($target_dir)) mkdir($target_dir, 0777, true);
+    if (!file_exists($target_dir)) {
+        mkdir($target_dir, 0777, true);
+    }
 
-    $file_name  = basename($_FILES["file"]["name"]);
-    $target_file= $target_dir . $file_name;
-    $fileType   = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
+    if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
+        echo "<script>alert('请选择要上传的文件'); window.location.href='class_album.php';</script>";
+        exit();
+    }
 
-    if ($_FILES["file"]["size"] == 0) {
-        echo "<script>alert('请选择要上传的文件'); window.location.href='class_album.php';</script>"; exit(); }
-    $check = getimagesize($_FILES["file"]["tmp_name"]);
-    if ($check === false && !in_array($fileType, ['mp4','avi','mov'])) {
-        echo "<script>alert('请上传有效的图片或视频文件'); window.location.href='class_album.php';</script>"; exit(); }
-    if ($_FILES["file"]["size"] > 15000000) {
-        echo "<script>alert('文件大小不能超过15MB'); window.location.href='class_album.php';</script>"; exit(); }
-    if ($is_admin == 0 && in_array($fileType, ['mp4','avi','mov'])) {
-        echo "<script>alert('您无权限上传视频'); window.location.href='class_album.php';</script>"; exit(); }
+    $tmp_path = $_FILES['file']['tmp_name'];
+    $orig_ext = strtolower(pathinfo((string) $_FILES['file']['name'], PATHINFO_EXTENSION));
 
-    if (move_uploaded_file($_FILES["file"]["tmp_name"], $target_file)) {
+    $img_exts   = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    $video_exts = ['mp4', 'mov', 'avi', 'wmv'];
+    $is_img     = in_array($orig_ext, $img_exts, true);
+    $is_video   = in_array($orig_ext, $video_exts, true);
+
+    if (!$is_img && !$is_video) {
+        echo "<script>alert('仅支持图片或视频文件'); window.location.href='class_album.php';</script>";
+        exit();
+    }
+
+    // 图片必须真的是图片（读文件头，不信扩展名）
+    if ($is_img && @getimagesize($tmp_path) === false) {
+        echo "<script>alert('文件内容不是有效图片'); window.location.href='class_album.php';</script>";
+        exit();
+    }
+
+    if ($is_video && $is_admin === 0) {
+        echo "<script>alert('您无权限上传视频'); window.location.href='class_album.php';</script>";
+        exit();
+    }
+
+    // 大小限制：图片 15MB，视频 100MB
+    $limit = $is_video ? 100 * 1024 * 1024 : 15 * 1024 * 1024;
+    if ((int) $_FILES['file']['size'] > $limit) {
+        $mb = (int) ($limit / 1048576);
+        echo "<script>alert('文件不能超过 {$mb}MB'); window.location.href='class_album.php';</script>";
+        exit();
+    }
+
+    // 随机文件名，避免同名覆盖与畸形文件名
+    $new_name    = bin2hex(random_bytes(8)) . '.' . $orig_ext;
+    $target_file = $target_dir . $new_name;
+
+    if (move_uploaded_file($tmp_path, $target_file)) {
         /* ===== 1. 服务器备份 ===== */
-        $backup_dir  = APP_BACKUP . '/photos/';
-        if (!is_dir($backup_dir)) mkdir($backup_dir, 0755, true);
-        $backup_path = $backup_dir . $file_name;
-        copy($target_file, $backup_path);
+        $backup_dir = APP_BACKUP . '/photos/';
+        if (!is_dir($backup_dir)) {
+            mkdir($backup_dir, 0755, true);
+        }
+        @copy($target_file, $backup_dir . $new_name);
 
-        /* ===== 2. 写数据库 ===== */
-        $caption  = $_POST["caption"] ?? "无描述";
-        $uploader = $_SESSION['username'];
-        $sql = "INSERT INTO photos (photo_path, uploader, caption, upload_date)
-                VALUES ('$file_name','$uploader','$caption',NOW())";
-        $conn->query($sql);
+        /* ===== 2. 写数据库（预处理）===== */
+        $caption = mb_substr(post('caption'), 0, 200);
+        if ($caption === '') {
+            $caption = '无描述';
+        }
+        $uploader = (string) $_SESSION['username'];
+
+        $ins = $conn->prepare('INSERT INTO photos (photo_path, uploader, caption, upload_date) VALUES (?, ?, ?, NOW())');
+        $ins->bind_param('sss', $new_name, $uploader, $caption);
+        $ins->execute();
+        $ins->close();
 
         /* ===== 3. 记日志 ===== */
         require_once APP_LIB . '/logger.php';
-        log_upload_img($uploader, 'backup/photos/'.$file_name);
+        log_upload_img($uploader, 'uploads/' . $new_name);
 
         echo "<script>alert('文件上传成功！'); window.location.href='class_album.php';</script>";
     } else {
         echo "<script>alert('上传失败'); window.location.href='class_album.php';</script>";
     }
+    exit();
 }
 
 /* =========================  读取照片  ========================= */
@@ -80,6 +120,7 @@ $conn->close();
 
     <!-- 上传 -->
     <form action="class_album.php" method="post" enctype="multipart/form-data">
+        <?= csrf_field() ?>
         <input type="file" name="file" id="file" accept="image/*,video/*" required>
         <input type="text" name="caption" placeholder="添加描述">
         <button type="submit" class="btn btn-primary">上传</button>
@@ -94,9 +135,9 @@ $conn->close();
     ?>
         <div class="photo-item" data-caption="<?=htmlspecialchars($row['caption'])?>" data-uploader="<?=htmlspecialchars($row['uploader'])?>">
             <?php if ($isVideo): ?>
-                <video class="thumb" src="uploads/<?=$file_path?>"></video>
+                <video class="thumb" src="uploads/<?= e($file_path) ?>"></video>
             <?php else: ?>
-                <img src="uploads/<?=$file_path?>" alt="<?=htmlspecialchars($row['caption'])?>">
+                <img src="uploads/<?= e($file_path) ?>" alt="<?= e($row['caption']) ?>">
             <?php endif; ?>
 
             <div class="photo-info">
@@ -106,6 +147,7 @@ $conn->close();
 
             <?php if ($_SESSION['username'] === $row['uploader']): ?>
                 <form action="delete_photo.php" method="post" style="margin-top:10px" data-confirm="确定删除这张照片？文件会一并删除。">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="photo_id" value="<?=$row['id']?>">
                     <button type="submit" class="btn btn-sm btn-danger">删除</button>
                 </form>
