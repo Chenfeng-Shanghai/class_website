@@ -34,23 +34,11 @@ function settings_all(): array
     }
 
     $cache = settings_defaults();
-    global $conn;
-    if (!($conn instanceof mysqli)) {
-        return $cache;
-    }
-
-    ensure_schema($conn);
-    try {
-        $res = $conn->query('SELECT skey, svalue FROM site_settings');
-        if ($res) {
-            while ($row = $res->fetch_assoc()) {
-                if (array_key_exists($row['skey'], $cache)) {
-                    $cache[$row['skey']] = (string) $row['svalue'];
-                }
-            }
+    $rows = settings_fetch_rows();
+    foreach ($rows as $key => $value) {
+        if (array_key_exists($key, $cache)) {
+            $cache[$key] = $value;
         }
-    } catch (Throwable $e) {
-        // 连接已关闭或表不可用：退回默认值
     }
 
     if ($cache['footer_text'] === '') {
@@ -111,4 +99,45 @@ function oauth_is_configured(?array $config = null): bool
 {
     $config ??= oauth_config();
     return $config['apiurl'] !== '' && $config['appid'] !== '' && $config['appkey'] !== '';
+}
+
+/**
+ * 读取 site_settings 全部记录。
+ * 有些页面在渲染模板前就关闭了连接，这里检测到连接不可用会按 sql.php
+ * 里的常量重建一次，保证站点名称、Logo 等设置不会退回默认值。
+ */
+function settings_fetch_rows(): array
+{
+    global $conn, $servername, $username_db, $password_db, $dbname;
+
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        if ($conn instanceof mysqli) {
+            try {
+                ensure_schema($conn);
+                $res = $conn->query('SELECT skey, svalue FROM site_settings');
+                if ($res) {
+                    $rows = [];
+                    while ($row = $res->fetch_assoc()) {
+                        $rows[$row['skey']] = (string) $row['svalue'];
+                    }
+                    return $rows;
+                }
+            } catch (Throwable $e) {
+                // 连接已关闭或表不可用，走下面的重连分支
+            }
+        }
+
+        if (!isset($servername, $username_db, $dbname)) {
+            return [];
+        }
+
+        $conn = @new mysqli($servername, $username_db, (string) $password_db, $dbname);
+        if ($conn->connect_error) {
+            $conn = null;
+            return [];
+        }
+        $conn->set_charset('utf8mb4');
+    }
+
+    return [];
 }

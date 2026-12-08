@@ -181,12 +181,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $check_bindings_stmt->close();
                         
                         if ($binding_info['binding_count'] > 0) {
-                            // 用户已有至少一个第三方账号绑定，直接跳转到首页
+                            // 已绑定过第三方账号，直接进首页
                             header("Location: index.php");
                             exit();
-                        } else {
-                            // 用户没有任何第三方账号绑定，跳转到绑定页面
+                        } elseif (oauth_is_configured()) {
+                            // 未绑定且聚合登录可用：引导去绑定
                             header("Location: bind_oauth.php?login_success=1");
+                            exit();
+                        } else {
+                            // 未配置聚合登录，绑定页没有意义，直接进首页
+                            header("Location: index.php");
                             exit();
                         }
                     } else {
