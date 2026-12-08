@@ -112,7 +112,7 @@ $conn->close();
         上传上限：照片 <strong><?= (int) $maxPhotoMb ?> MB</strong>，视频 <strong><?= (int) $maxVideoMb ?> MB</strong>
     </div>
     <p class="upload-links">
-        <a href="https://imagesplitter.vip/zh/image-compress#google_vignette">上传图片前点击此处进行高度压缩</a>
+        <a href="https://imagesplitter.vip/zh/image-compress#google_vignette">上传图片前点击此处进行压缩</a>
         <br>
         <a href="https://www.freeconvert.com/zh/video-compressor/download">上传视频前点击此处进行压缩</a>
     </p>
