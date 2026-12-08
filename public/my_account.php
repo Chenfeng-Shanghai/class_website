@@ -28,7 +28,7 @@ try {
 $conn->close();
 ?>
 <?php page_open('我的账号'); ?>
-<?php include APP_VIEWS . '/nav.php'; ?>
+<?php echo nav_html(); ?>
 
 <main class="page">
     <section class="card">

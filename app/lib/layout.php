@@ -4,6 +4,12 @@
  * 统一输出 <head>、后台侧边栏、页脚，避免每个页面各写一份。
  */
 
+/** 取出已渲染的导航 HTML（由 app/views/nav.php 准备） */
+function nav_html(): string
+{
+    return $GLOBALS['__nav_html'] ?? '';
+}
+
 /** 前台独立页（登录、找回密码、安装）的头部 */
 function page_open(string $title, string $bodyClass = 'page-center', string $assetPrefix = 'assets/'): void
 {

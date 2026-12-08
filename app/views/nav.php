@@ -61,6 +61,7 @@ if (!$is_guest) {
     $navLinks[] = ['file' => 'my_account.php', 'label' => '我的账号'];
 }
 ?>
+<?php ob_start(); ?>
 <header class="site-header">
     <div class="site-header-inner">
         <a class="site-brand" href="index.php">
@@ -92,3 +93,5 @@ if (!$is_guest) {
         </div>
     </div>
 </header>
+<?php
+$GLOBALS['__nav_html'] = ob_get_clean();

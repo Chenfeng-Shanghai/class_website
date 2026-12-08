@@ -67,9 +67,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $result = $conn->query("SELECT * FROM photos ORDER BY upload_date DESC");
 $conn->close();
 ?>
+<?php require APP_VIEWS . '/nav.php'; ?>
 <?php page_open('班级相册', 'page-inner'); ?>
-<?php include APP_VIEWS . '/nav.php'; ?>
-<?php include APP_VIEWS . '/nav.php'; ?>
+<?php echo nav_html(); ?>
 <div class="album-container">
     <h2>班级相册</h2>
         </a>声明：本页面所有照片与视频如有纠纷由上传者负责，本站可以联系删除！</a>
@@ -116,7 +116,7 @@ $conn->close();
 </div>
 
 <!-- 通用模态框 -->
-<div class="modal" id="mediaModal">
+<div class="modal hidden" id="mediaModal">
     <span class="close-modal" id="closeModal">&times;</span>
     <div class="modal-content">
         <div id="mediaBox"></div>
@@ -152,17 +152,17 @@ document.querySelectorAll('.photo-item').forEach(item=>{
 
         document.getElementById('modalCaption').textContent = caption;
         document.getElementById('modalUploader').textContent = '上传人: ' + uploader;
-        document.getElementById('mediaModal').style.display = 'block';
+        document.getElementById('mediaModal').classList.remove('hidden');
     });
 });
 
 /* 关闭模态框 */
 document.getElementById('closeModal').onclick = () => 
-    document.getElementById('mediaModal').style.display = 'none';
+    document.getElementById('mediaModal').classList.add('hidden');
 
 window.onclick = e => {
     if(e.target === document.getElementById('mediaModal'))
-        document.getElementById('mediaModal').style.display = 'none';
+        document.getElementById('mediaModal').classList.add('hidden');
 };
 </script><?php include APP_VIEWS . '/footer.php'; ?>
 <?php page_close(); ?>

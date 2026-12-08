@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../app/bootstrap.php';
-include APP_VIEWS . '/nav.php';
+require APP_VIEWS . '/nav.php';
 
 $siteName = setting('site_name', '班级网');
 $tagline  = setting('site_tagline');
@@ -8,7 +8,7 @@ $notice   = setting('home_notice');
 $music    = setting('bg_music');
 ?>
 <?php page_open('首页', 'page-home'); ?>
-<?php include APP_VIEWS . '/nav.php'; ?>
+<?php echo nav_html(); ?>
 
 <main class="page">
     <?php if ($notice !== ''): ?>

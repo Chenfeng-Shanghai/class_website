@@ -61,8 +61,9 @@ if (isset($_GET['unbind']) && isset($_GET['id'])) {
     }
 }
 ?>
+<?php require APP_VIEWS . '/nav.php'; ?>
 <?php page_open('账号绑定', 'page-inner'); ?>
-<?php include APP_VIEWS . '/nav.php'; ?>
+<?php echo nav_html(); ?>
 <div class="bind-container">
         <h2>绑定第三方账号</h2>
         

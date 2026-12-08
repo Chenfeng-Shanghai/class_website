@@ -43,8 +43,9 @@ $sql = "SELECT * FROM quotes ORDER BY add_date DESC";
 $result = $conn->query($sql);
 $conn->close();
 ?>
+<?php require APP_VIEWS . '/nav.php'; ?>
 <?php page_open('班级语录', 'page-inner'); ?>
-<?php include APP_VIEWS . '/nav.php'; ?>
+<?php echo nav_html(); ?>
 <div class="quotes-container">
         <h2>班级语录</h2>
 
