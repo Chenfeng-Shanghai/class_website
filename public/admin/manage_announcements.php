@@ -180,7 +180,7 @@ $active_count = $active_result->fetch_assoc()['count'];
                 </div>
                 
                 <div class="form-actions">
-                    <button type="submit" name="add_announcement">发布公告</button>
+                    <button type="submit" name="add_announcement" class="btn btn-primary">发布公告</button>
                 </div>
             </form>
         </div>
@@ -264,8 +264,8 @@ $active_count = $active_result->fetch_assoc()['count'];
                                 </div>
                                 
                                 <div class="form-actions" style="margin-top: 10px;">
-                                    <button type="submit" name="edit_announcement">更新公告</button>
-                                    <button type="submit" name="delete_announcement"
+                                    <button type="submit" name="edit_announcement" class="btn btn-primary">更新公告</button>
+                                    <button type="submit" name="delete_announcement" class="btn btn-sm btn-danger"
                                             data-confirm-click="确定要删除这个公告吗？">删除公告</button>
                                 </div>
                             </form>

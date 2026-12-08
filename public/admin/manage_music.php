@@ -113,7 +113,7 @@ $result = $conn->query($sql);
                 <label for="music">选择音乐文件 (MP3 或 WAV):</label>
                 <input type="file" name="music" id="music" accept=".mp3,.wav" required>
             </div>
-            <button type="submit" name="upload_music">上传音乐</button>
+            <button type="submit" name="upload_music" class="btn btn-primary">上传音乐</button>
         </form>
 
         <!-- 音乐列表 -->
@@ -128,7 +128,7 @@ $result = $conn->query($sql);
                     echo "<div class='music-actions'>";
                     echo "<form action='manage_music.php' method='post'>";
                     echo "<input type='hidden' name='music_id' value='" . $row['id'] . "'>";
-                    echo "<button type='submit' name='delete_music'>删除</button>";
+                    echo "<button type='submit' name='delete_music' class='btn btn-sm btn-danger'>删除</button>";
                     echo "</form>";
                     echo "</div>";
                     echo "</div>";

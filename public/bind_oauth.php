@@ -108,7 +108,7 @@ if (isset($_GET['unbind']) && isset($_GET['id'])) {
                             </div>
                         </div>
                     </div>
-                    <a class="unbind-btn" href="bind_oauth.php?unbind=1&id=<?php echo $binding['id']; ?>"
+                    <a class="btn btn-sm btn-danger" href="bind_oauth.php?unbind=1&id=<?php echo $binding['id']; ?>"
                        data-confirm-click="确定要解绑这个第三方账号吗？">解绑</a>
                 </div>
                 <?php endforeach; ?>
@@ -160,12 +160,8 @@ if (isset($_GET['unbind']) && isset($_GET['id'])) {
         </div>
         
         <div class="buttons-container">
-            <button class="skip-btn" onclick="window.location.href='index.php'">
-                跳过，前往首页
-            </button>
-            <button class="complete-btn" onclick="window.location.href='bind_oauth.php'">
-                刷新绑定列表
-            </button>
+            <a class="btn" href="index.php">跳过，前往首页</a>
+            <a class="btn btn-primary" href="bind_oauth.php">刷新绑定列表</a>
         </div>
     </div>
 <?php include APP_VIEWS . '/footer.php'; ?>

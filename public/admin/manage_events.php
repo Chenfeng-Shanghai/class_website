@@ -93,7 +93,7 @@ $event = $eventResult->num_rows > 0 ? $eventResult->fetch_assoc() : null;
                 <label for="event-time">事件时间 (HH:MM)</label>
                 <input type="time" id="event-time" name="event_time" required value="<?= $event ? date('H:i', strtotime($event['event_date'])) : '00:00' ?>">
             </div>
-            <button type="submit">保存修改</button>
+            <button type="submit" class="btn btn-primary">保存修改</button>
         </form>
     </div>
 

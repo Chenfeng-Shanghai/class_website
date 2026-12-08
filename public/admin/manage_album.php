@@ -96,9 +96,9 @@ $result = $conn->query($sql);
 
                 /* 删除按钮 */
                 echo "<div class='photo-actions'>
-                        <form action='' method='post' style='margin-top:10px;'>
+                        <form action='' method='post' style='margin-top:10px;' data-confirm='确定删除这张照片？'>
                           <input type='hidden' name='photo_id' value='".$row['id']."'>
-                          <button type='submit' name='delete_photo' class='delete-btn'>删除</button>
+                          <button type='submit' name='delete_photo' class='btn btn-sm btn-danger'>删除</button>
                         </form>
                       </div>";
 

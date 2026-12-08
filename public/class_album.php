@@ -82,7 +82,7 @@ $conn->close();
     <form action="class_album.php" method="post" enctype="multipart/form-data">
         <input type="file" name="file" id="file" accept="image/*,video/*" required>
         <input type="text" name="caption" placeholder="添加描述">
-        <button type="submit">上传</button>
+        <button type="submit" class="btn btn-primary">上传</button>
     </form>
 
     <!-- 展示 -->
@@ -105,9 +105,9 @@ $conn->close();
             </div>
 
             <?php if ($_SESSION['username'] === $row['uploader']): ?>
-                <form action="delete_photo.php" method="post" style="margin-top:10px;">
+                <form action="delete_photo.php" method="post" style="margin-top:10px" data-confirm="确定删除这张照片？文件会一并删除。">
                     <input type="hidden" name="photo_id" value="<?=$row['id']?>">
-                    <button type="submit" class="delete-btn">删除</button>
+                    <button type="submit" class="btn btn-sm btn-danger">删除</button>
                 </form>
             <?php endif; ?>
         </div>
