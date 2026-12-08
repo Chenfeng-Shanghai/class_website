@@ -36,8 +36,6 @@ ensure_schema($conn);
         $sql = "INSERT INTO music (music_path) VALUES ('$musicPath')";
         if ($conn->query($sql) === TRUE) {
             $_SESSION['music_url'] = $musicPath;
-            // 同步到站点设置，首页读取的是这一项
-            settings_save(['bg_music' => $musicPath]);
             echo "<script>alert('音乐上传成功！'); window.location.href='manage_music.php';</script>";
         } else {
             echo "<script>alert('上传失败: " . $conn->error . "'); window.location.href='manage_music.php';</script>";
@@ -78,10 +76,6 @@ ensure_schema($conn);
         if ($deleteStmt->execute()) {
             if ($_SESSION['music_url'] == $music['music_path']) {
                 $_SESSION['music_url'] = '';
-            }
-            // 删掉的正好是当前背景音乐，则清空设置
-            if (setting('bg_music') === $music['music_path']) {
-                settings_save(['bg_music' => '']);
             }
             echo "<script>alert('音乐删除成功！'); window.location.href='manage_music.php';</script>";
         } else {

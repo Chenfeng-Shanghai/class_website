@@ -76,14 +76,6 @@ if (is_post()) {
             } catch (Throwable $e) {
                 flash('发送失败：' . $e->getMessage(), 'error');
             }
-        } elseif ($action === 'save_music') {
-            $url = post('bg_music');
-            $uploaded = upload_audio('bg_music_file');
-            if ($uploaded !== null) {
-                $url = $uploaded;
-            }
-            settings_save(['bg_music' => $url]);
-            flash('背景音乐已保存。');
         }
     } catch (Throwable $e) {
         flash($e->getMessage(), 'error');
@@ -157,25 +149,6 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
             <p class="hint">建议正方形 PNG，尺寸 128×128 以上，不超过 3 MB。留空时用站点名首字代替。</p>
         </div>
     </div>
-</section>
-
-<section class="panel">
-    <h2 class="panel-title">背景音乐</h2>
-    <form method="post" enctype="multipart/form-data" class="form">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="save_music">
-        <label class="field">
-            <span>音乐地址</span>
-            <input type="text" name="bg_music" value="<?= e($current['bg_music']) ?>" placeholder="可填外链 https://… 或已上传文件的路径">
-        </label>
-        <label class="field">
-            <span>或上传新音频（会覆盖上面的地址）</span>
-            <input type="file" name="bg_music_file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4">
-        </label>
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">保存背景音乐</button>
-        </div>
-    </form>
 </section>
 
 <section class="panel">

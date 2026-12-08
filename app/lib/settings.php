@@ -16,7 +16,6 @@ function settings_defaults(): array
         'footer_text'    => '',
         'contact'        => '',
         'icp'            => '',
-        'bg_music'       => '',
         'home_notice'    => '',
         'oauth_apiurl'   => '',
         'oauth_appid'    => '',
@@ -168,11 +167,6 @@ function settings_fetch_rows(): array
 function site_music(): string
 {
     global $conn;
-
-    $music = setting('bg_music');
-    if ($music !== '') {
-        return $music;
-    }
 
     if (!($conn instanceof mysqli)) {
         return '';
