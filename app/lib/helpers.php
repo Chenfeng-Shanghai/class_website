@@ -9,8 +9,8 @@ function e($value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/** 302 跳转并结束请求 */
-function redirect(string $location): never
+/** 302 跳转并结束请求（用 void 以兼容 PHP 7.4） */
+function redirect(string $location): void
 {
     header('Location: ' . $location);
     exit;
@@ -114,4 +114,12 @@ if (!function_exists('mb_substr')) {
         }
         return implode('', array_slice($chars, $start, $length));
     }
+}
+
+/** 静态资源版本号：取文件修改时间，改了就自动失效缓存 */
+function asset_version(string $relativePath): string
+{
+    $full = APP_PUBLIC . '/' . ltrim($relativePath, '/');
+    $mtime = @filemtime($full);
+    return APP_VERSION . ($mtime ? '.' . $mtime : '');
 }

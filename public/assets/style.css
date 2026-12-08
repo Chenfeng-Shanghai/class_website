@@ -125,7 +125,8 @@ code {
     margin: 0 auto;
     padding: 36px 0 64px;
 }
-.page-inner { padding-top: 28px; }
+/* 仅作用于内容容器，避免误伤 <body class="page-inner"> */
+main.page-inner { padding-top: 28px; }
 
 .page-center {
     min-height: 100vh;
