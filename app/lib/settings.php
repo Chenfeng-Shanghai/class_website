@@ -32,6 +32,9 @@ function settings_defaults(): array
         'smtp_from_email' => '',   // 发件地址
         'smtp_from_name'  => '',
 
+        // 界面风格：default | apple
+        'ui_theme'        => 'default',
+
         // 在线聊天室
         'chat_enabled'    => '1',
 
@@ -222,4 +225,11 @@ function music_tracks_url(): array
         static fn(string $path): string => implode('/', array_map('rawurlencode', explode('/', $path))),
         music_tracks()
     );
+}
+
+/** 当前界面风格：default | apple */
+function ui_theme(): string
+{
+    $v = setting('ui_theme', 'default');
+    return in_array($v, ['default', 'apple'], true) ? $v : 'default';
 }

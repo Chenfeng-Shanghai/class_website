@@ -1,0 +1,52 @@
+/* ==========================================================================
+   苹果风格圆角主题（theme-apple）
+   --------------------------------------------------------------------------
+   Apple 的「连续圆角」不是普通圆弧，而是超椭圆（squircle）。
+   支持 corner-shape 的浏览器（Chrome 139+）直接用 squircle；
+   不支持的浏览器仅放大圆角，仍然比默认主题更圆润，不会错版。
+   ========================================================================== */
+
+:root {
+    --radius-sm: 14px;
+    --radius:    20px;
+    --radius-lg: 28px;
+    --radius-xl: 38px;
+
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --shadow:    0 1px 3px rgba(16, 24, 40, 0.05), 0 14px 34px -18px rgba(16, 24, 40, 0.20);
+    --shadow-lg: 0 2px 6px rgba(16, 24, 40, 0.05), 0 36px 70px -28px rgba(16, 24, 40, 0.30);
+}
+
+/* 超椭圆：所有带圆角的元素统一使用连续曲率 */
+@supports (corner-shape: squircle) {
+    *,
+    *::before,
+    *::after {
+        corner-shape: squircle;
+    }
+
+    /* 正圆元素保持圆形，避免被拉成圆角方块 */
+    .music-fab,
+    .music-toggle,
+    .music-nav,
+    .site-mark,
+    .admin-brand-mark,
+    .oauth-icon,
+    .close-modal,
+    .music-ring,
+    input[type="checkbox"] {
+        corner-shape: round;
+    }
+}
+
+/* 胶囊形按钮在超椭圆下略收一点，视觉更接近 iOS */
+.btn,
+.oauth-btn,
+.chip,
+.badge {
+    border-radius: var(--radius-sm);
+}
+.site-nav-item,
+.admin-nav-item {
+    border-radius: 999px;
+}

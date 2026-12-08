@@ -43,6 +43,9 @@ if (is_post()) {
             delete_uploaded($current['site_logo']);
             settings_save(['site_logo' => '']);
             flash('Logo 已移除。');
+        } elseif ($action === 'save_theme') {
+            settings_save(['ui_theme' => post('ui_theme') === 'apple' ? 'apple' : 'default']);
+            flash('界面风格已保存。');
         } elseif ($action === 'save_chat') {
             settings_save(['chat_enabled' => post('chat_enabled') === '1' ? '1' : '0']);
             flash('聊天室设置已保存。');
@@ -152,6 +155,29 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
             <p class="hint">建议正方形 PNG，尺寸 128×128 以上，不超过 3 MB。留空时用站点名首字代替。</p>
         </div>
     </div>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">界面风格</h2>
+    <form method="post" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save_theme">
+        <label class="field">
+            <span>圆角风格</span>
+            <select name="ui_theme">
+                <option value="default" <?= $current['ui_theme'] === 'apple' ? '' : 'selected' ?>>默认（标准圆角）</option>
+                <option value="apple" <?= $current['ui_theme'] === 'apple' ? 'selected' : '' ?>>苹果风格（连续圆角 / 超椭圆）</option>
+            </select>
+        </label>
+        <p class="hint">
+            苹果风格会把全站圆角换成 iOS 那种「连续曲率」超椭圆，并整体放大圆角与阴影；
+            浏览器不支持 <code>corner-shape</code> 时会自动回退为普通圆角，不会错版。
+        </p>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存风格</button>
+            <a class="btn" href="../index.php" target="_blank" rel="noreferrer">预览站点</a>
+        </div>
+    </form>
 </section>
 
 <section class="panel">
