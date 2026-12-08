@@ -10,6 +10,110 @@ function nav_html(): string
     return $GLOBALS['__nav_html'] ?? '';
 }
 
+
+/**
+ * 全站背景音乐播放器
+ * ------------------------------------------------------------------
+ * 多页应用里每次跳转都会重建 <audio>，所以把播放位置与播放状态存进
+ * localStorage，新页面加载后按记录续播——换页时只会有极短的缓冲间隙，
+ * 但音轨位置是连续的，暂停后换页也能接着放。
+ */
+function music_player_html(): string
+{
+    $url = music_url();
+    if ($url === '') {
+        return '';
+    }
+
+    $script = <<<'JS'
+<script>
+(function () {
+    var audio = document.getElementById('bgMusic');
+    var btn = document.getElementById('musicToggle');
+    if (!audio || !btn) return;
+
+    var KEY = 'classsite:bgm';
+    var state = { src: '', time: 0, intent: '' };
+    try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+
+    // intent 只由用户操作决定：页面卸载时浏览器会强制暂停，不能据此判断
+    var intent = state.intent || '';
+    var sameTrack = function () { return !!audio.currentSrc && state.src === audio.currentSrc; };
+    var sync = function () { btn.classList.toggle('is-playing', !audio.paused); };
+    var save = function () {
+        try {
+            localStorage.setItem(KEY, JSON.stringify({
+                src: audio.currentSrc,
+                time: audio.currentTime || 0,
+                intent: intent
+            }));
+        } catch (e) {}
+    };
+
+    audio.addEventListener('loadedmetadata', function () {
+        if (sameTrack() && state.time > 0.5 && state.time < audio.duration - 0.5) {
+            audio.currentTime = state.time;
+        }
+        if (intent === 'play') { audio.play().then(sync).catch(sync); }
+        sync();
+    });
+
+    var lastSec = -1;
+    audio.addEventListener('timeupdate', function () {
+        var sec = Math.floor(audio.currentTime);
+        if (sec !== lastSec) { lastSec = sec; save(); }
+    });
+    audio.addEventListener('play', sync);
+    audio.addEventListener('pause', sync);
+    window.addEventListener('pagehide', save);
+    window.addEventListener('beforeunload', save);
+
+    btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (audio.paused) {
+            intent = 'play';
+            audio.play().then(function () { sync(); save(); }).catch(sync);
+        } else {
+            intent = 'pause';
+            audio.pause();
+            save();
+        }
+    });
+
+    // 换页后浏览器可能拦截自动续播：标记出来，任意交互立即恢复
+    var blocked = false;
+    var markBlocked = function () {
+        blocked = true;
+        btn.classList.add('is-blocked');
+        btn.title = '点击继续播放';
+    };
+    var resume = function () {
+        if (!blocked) return;
+        blocked = false;
+        btn.classList.remove('is-blocked');
+        audio.play().then(function () { sync(); save(); }).catch(function () { markBlocked(); });
+    };
+
+    if (intent === 'play') {
+        audio.play().catch(function () { if (intent === 'play') markBlocked(); });
+    }
+
+    ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(function (ev) {
+        window.addEventListener(ev, resume, { passive: true });
+    });
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') save();
+    });
+})();
+</script>
+JS;
+
+    return '<audio id="bgMusic" loop preload="auto"><source src="' . e($url) . '" type="audio/mpeg"></audio>'
+        . '<button id="musicToggle" class="music-toggle" type="button" title="背景音乐 开/关" aria-label="背景音乐">♪</button>'
+        . $script;
+}
+
 /** 前台独立页（登录、找回密码、安装）的头部 */
 function page_open(string $title, string $bodyClass = 'page-center', string $assetPrefix = 'assets/'): void
 {
@@ -22,6 +126,7 @@ function page_open(string $title, string $bodyClass = 'page-center', string $ass
     echo '<link rel="stylesheet" href="' . e($assetPrefix) . 'style.css?v=' . e(asset_version('assets/style.css')) . '">' . "\n";
     echo '</head>' . "\n";
     echo '<body class="' . e($bodyClass) . '">' . "\n";
+    echo music_player_html();
 }
 
 /** 前台独立页的收尾 */

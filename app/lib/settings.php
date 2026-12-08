@@ -160,3 +160,42 @@ function settings_fetch_rows(): array
 
     return [];
 }
+
+/**
+ * 全站背景音乐地址（相对 public/ 的路径）
+ * 优先取站点设置，读不到则回落到旧版「管理音乐」上传的最新一条。
+ */
+function site_music(): string
+{
+    global $conn;
+
+    $music = setting('bg_music');
+    if ($music !== '') {
+        return $music;
+    }
+
+    if (!($conn instanceof mysqli)) {
+        return '';
+    }
+
+    try {
+        $res = $conn->query('SELECT music_path FROM music ORDER BY id DESC LIMIT 1');
+        if ($res && ($row = $res->fetch_assoc())) {
+            return (string) $row['music_path'];
+        }
+    } catch (Throwable $e) {
+        // 表不存在或连接已关闭
+    }
+
+    return '';
+}
+
+/** 音乐地址转成可直接放进 src 的 URL（中文与空格需逐段编码） */
+function music_url(): string
+{
+    $music = site_music();
+    if ($music === '') {
+        return '';
+    }
+    return implode('/', array_map('rawurlencode', explode('/', $music)));
+}

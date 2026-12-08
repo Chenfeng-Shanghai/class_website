@@ -5,16 +5,7 @@ require APP_VIEWS . '/nav.php';
 $siteName = setting('site_name', '班级网');
 $tagline  = setting('site_tagline');
 $notice   = setting('home_notice');
-$music    = setting('bg_music');
-if ($music === '') {
-    // 兼容旧版「管理音乐」上传的记录
-    $musicRes = $conn->query('SELECT music_path FROM music ORDER BY id DESC LIMIT 1');
-    if ($musicRes && ($musicRow = $musicRes->fetch_assoc())) {
-        $music = (string) $musicRow['music_path'];
-    }
-}
-// 文件名可能含中文或空格，逐段编码后再放进 src
-$musicUrl = $music === '' ? '' : implode('/', array_map('rawurlencode', explode('/', $music)));
+
 ?>
 <?php page_open('首页', 'page-home'); ?>
 <?php echo nav_html(); ?>
@@ -57,13 +48,6 @@ $musicUrl = $music === '' ? '' : implode('/', array_map('rawurlencode', explode(
         </div>
     </div>
 </div>
-
-<?php if ($musicUrl !== ''): ?>
-    <audio id="bgMusic" loop preload="auto">
-        <source src="<?= e($musicUrl) ?>" type="audio/mpeg">
-    </audio>
-    <button id="musicToggle" class="music-toggle" type="button" title="背景音乐 开/关" aria-label="背景音乐">♪</button>
-<?php endif ?>
 
 <script>
         /* 倒计时功能 */
@@ -147,25 +131,7 @@ $musicUrl = $music === '' ? '' : implode('/', array_map('rawurlencode', explode(
             updateCountdown();
             checkAnnouncement();
 
-            const bg  = document.getElementById('bgMusic');
-            const btn = document.getElementById('musicToggle');
-            if (bg && btn) {
-                const sync = () => btn.classList.toggle('is-playing', !bg.paused);
-                bg.addEventListener('play', sync);
-                bg.addEventListener('pause', sync);
 
-                // 现代浏览器默认拦截自动播放，先尝试一次，失败就等用户交互
-                bg.play().then(sync).catch(sync);
-
-                btn.addEventListener('click', e => {
-                    e.stopPropagation();
-                    if (bg.paused) { bg.play().then(sync).catch(sync); } else { bg.pause(); sync(); }
-                });
-
-                document.body.addEventListener('click', () => {
-                    if (bg.paused) { bg.play().then(sync).catch(sync); }
-                }, { once: true });
-            }
         };
     </script>
 

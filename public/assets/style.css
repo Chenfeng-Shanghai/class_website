@@ -989,3 +989,13 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
     50%      { box-shadow: 0 0 0 10px rgba(99,102,241,0); }
 }
 @media (max-width: 720px) { .music-toggle { right: 14px; bottom: 14px; width: 42px; height: 42px; } }
+
+/* 播放被浏览器拦截时的提示态 */
+.music-toggle.is-blocked {
+    background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+    animation: music-hint 1.8s ease-in-out infinite;
+}
+@keyframes music-hint {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(180, 83, 9, .30); }
+    50%      { box-shadow: 0 0 0 9px rgba(180, 83, 9, 0); }
+}
