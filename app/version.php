@@ -1,0 +1,10 @@
+<?php
+/**
+ * 版本与作者信息
+ * 发版时只需改这里，页脚、后台、README 都会跟随。
+ */
+
+define('APP_VERSION', '3.0.0');
+define('APP_NAME', '班级网');
+define('APP_AUTHOR', '尘封雁归');
+define('APP_AUTHOR_URL', 'https://xieyc.net');

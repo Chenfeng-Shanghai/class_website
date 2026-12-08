@@ -1,0 +1,134 @@
+# 班级网 3.0.0
+
+一个不依赖框架的轻量班级站点：公告、班级相册、语录、大事件倒计时、背景音乐，
+附带完整的管理后台。纯 PHP + MySQL，把 `public/` 设为网站根目录即可运行。
+
+作者：**尘封雁归** · <https://xieyc.net>
+
+## 功能特性
+
+| 模块 | 说明 |
+| --- | --- |
+| 首页 | 公告弹窗（支持图文与视频）、下次大事件倒计时、背景音乐、Notice 通知条 |
+| 班级相册 | 图片 / 视频上传，游客可浏览，上传自动备份原图 |
+| 班级语录 | 提交、展示、删除语录 |
+| 用户系统 | 登录、改密、账号绑定、封禁与上传权限控制 |
+| 管理后台 | 仪表盘、公告、大事件、相册、语录、音乐、用户、站点设置、聚合登录 |
+| 第三方登录 | 彩虹聚合登录（QQ / 微信 / 支付宝 / 微博），后台可视化配置 |
+| 品牌定制 | 后台可改站点名称、副标题、Logo、页脚、备案号、联系方式、背景音乐 |
+| 密码安全 | `password_hash()` 存储，旧站明文密码登录时自动升级 |
+| 界面 | 全站重写样式，自适应深色模式，手机端可用 |
+
+## 环境要求
+
+- PHP **7.4+**（本项目在 8.2 下完成测试）
+- MySQL 5.7+ / MariaDB 10+
+- PHP 扩展：`mysqli`；建议安装 `mbstring`（缺失时程序自带 UTF-8 降级实现）
+- Nginx 或 Apache
+
+## 目录结构
+
+```
+.
+├── app/                        应用代码（不在网站根内，不可直接访问）
+│   ├── bootstrap.php           路径常量 + 公共库加载
+│   ├── version.php             版本与作者信息（发版改这里）
+│   ├── config/
+│   │   └── sql.php             ← 安装时生成，含数据库密码（已 gitignore）
+│   ├── lib/
+│   │   ├── auth.php            密码哈希、校验、旧密码升级
+│   │   ├── db.php              表结构维护（自动补表 / 放宽字段）
+│   │   ├── settings.php        站点设置读写
+│   │   ├── upload.php          图片与音频上传
+│   │   ├── layout.php          页面骨架、后台侧边栏
+│   │   ├── helpers.php         转义、跳转、提示、CSRF
+│   │   ├── Oauth.class.php     聚合登录 SDK
+│   │   └── logger.php          JSON 操作日志
+│   └── views/
+│       ├── nav.php             顶部导航（读站点设置）
+│       └── footer.php          页脚
+├── public/                     ← 网站运行目录应指向这里
+│   ├── index.php               首页
+│   ├── install.php             安装向导（装完请删除）
+│   ├── login.php  logout.php  process_login.php
+│   ├── forgot_password.php  change_password.php  my_account.php
+│   ├── class_album.php  class_quotes.php  delete_photo.php  delete_quote.php
+│   ├── get_announcement.php  get_event_date.php    前端 AJAX 接口
+│   ├── connect.php  oauth_callback.php  bind_oauth.php
+│   ├── admin/                  管理后台
+│   │   ├── index.php           仪表盘
+│   │   ├── manage_announcements.php  manage_events.php
+│   │   ├── manage_album.php  manage_quotes.php  manage_music.php
+│   │   ├── manage_users.php    用户：新增 / 重置密码 / 封禁 / 授权 / 删除
+│   │   ├── settings.php        站点设置：名称、Logo、页脚、音乐
+│   │   └── oauth.php           聚合登录配置
+│   ├── assets/style.css        全站样式（设计系统）
+│   ├── uploads/                相册与 Logo（运行时）
+│   └── music/                  背景音乐（运行时）
+├── backup/photos/              相册原图备份（运行时）
+├── data/                       操作日志（运行时）
+├── docs/安装说明.md
+└── CHANGELOG.md
+```
+
+## 安装
+
+1. 上传整个项目到服务器，例如 `/www/wwwroot/class.example.com/`
+2. **把网站运行目录指向 `public/`**
+   - 宝塔面板：网站 → 设置 → 网站目录 → *运行目录* 选 `/public`
+   - Nginx：`root /www/wwwroot/class.example.com/public;`
+   - Apache：`DocumentRoot` 指向 `public/`
+3. 授权可写目录：
+   ```sh
+   chown -R www:www public/uploads public/music data backup app/config
+   chmod -R 755 public/uploads public/music data backup app/config
+   ```
+4. 访问域名，安装向导会先做环境自检，再填写数据库信息
+5. 初始管理员 `admin` / `123456`
+6. **安装完成后删除 `public/install.php`**，并马上修改管理员密码
+
+> ⚠️ 不要把项目根目录直接设为网站根：`app/config/sql.php` 存着数据库密码，
+> `data/` 存着操作日志，暴露在 Web 下可被直接下载。
+
+## 后台说明
+
+登录 `/admin/` 后：
+
+| 菜单 | 能做什么 |
+| --- | --- |
+| 仪表盘 | 用户、相片、语录、封禁数量；运行环境信息 |
+| 公告管理 | 新增 / 编辑 / 停用公告，支持图片与视频 |
+| 大事件 | 设置下一次班级大事件，首页显示倒计时 |
+| 相册 / 语录 / 音乐 | 内容维护 |
+| 用户管理 | 新增用户、重置密码（生成随机密码）、封禁解封、上传授权、设为管理员、删除 |
+| 站点设置 | 站点名、副标题、Notice 条、联系方式、备案号、页脚、Logo 上传、背景音乐 |
+| 聚合登录 | 接口地址、APPID、APPKEY、回调地址，含配置完整性检查 |
+
+聚合登录的 APPKEY 等敏感项保存在数据库 `site_settings` 表中，不写入任何源码文件，
+也不会随仓库提交。
+
+## 密码与安全
+
+- 密码使用 PHP `password_hash()`（bcrypt）存储，登录用 `password_verify()` 校验。
+- **从 2.x 升级**：旧数据里的明文密码仍然可以登录，登录成功后会自动改写为哈希，无需手工迁移。
+  `ensure_schema()` 会在首次请求时把 `users.password` 放宽到 255 位，以容纳哈希。
+- 修改密码需要验证当前密码，接口不会仅凭会话就改密。
+- 后台关键表单（设置、聚合登录、用户管理）带 CSRF 校验。
+- 操作日志写入 `data/*.json`，位于 Web 根之外；日志不记录密码明文。
+
+## 从 2.x 升级到 3.0.0
+
+1. 备份整站与数据库。
+2. 覆盖上传代码（保留 `app/config/sql.php` 与 `public/uploads/`）。
+3. 把网站运行目录改为 `public/`。
+4. 首次访问任意页面时会自动补建 `site_settings`、`announcements`、`user_bindings` 表，
+   并把 `users.password` 放宽到 255 位。
+5. 进后台「站点设置」填站点名称与 Logo，去「聚合登录」填 APPKEY（2.x 的
+   `Oauth.config.php` 已取消，配置改存数据库）。
+6. 检查 `public/install.php` 是否已删除。
+
+## 作者
+
+尘封雁归 · <https://xieyc.net>
+
+版本变更见 [CHANGELOG.md](CHANGELOG.md)。

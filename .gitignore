@@ -1,0 +1,17 @@
+# 安装程序生成，含数据库账号密码，绝不能提交
+/app/config/sql.php
+
+# 运行期产生的数据
+/data/*
+!/data/.gitkeep
+/backup/photos/*
+!/backup/photos/.gitkeep
+/public/uploads/*
+!/public/uploads/.gitkeep
+/public/music/*
+!/public/music/.gitkeep
+
+# 系统与编辑器垃圾
+.DS_Store
+Thumbs.db
+*.log
