@@ -18,6 +18,9 @@ $result = $conn->query($sql);
 
 if ($result->num_rows > 0) {
     $announcement = $result->fetch_assoc();
+    // 公告里统一支持 {version} 占位符
+    $announcement['title']   = version_tags((string) ($announcement['title'] ?? ''));
+    $announcement['content'] = version_tags((string) ($announcement['content'] ?? ''));
     
     // ========== 1. 安全HTML过滤（DOM 白名单） ==========
     // 只保留白名单标签、丢弃全部属性；脚本类标签整段丢弃。

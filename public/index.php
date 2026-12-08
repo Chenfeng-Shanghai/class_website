@@ -4,7 +4,7 @@ require APP_VIEWS . '/nav.php';
 
 $siteName = setting('site_name', '班级网');
 $tagline  = tagline_text();
-$notice   = setting('home_notice');
+$notice   = version_tags((string) setting('home_notice'));
 
 ?>
 <?php page_open('首页', 'page-home'); ?>
