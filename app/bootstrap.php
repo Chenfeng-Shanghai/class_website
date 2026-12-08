@@ -39,6 +39,11 @@ require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/settings.php';
 require_once __DIR__ . '/lib/chat.php';
+require_once __DIR__ . '/lib/attribution.php';
 require_once __DIR__ . '/lib/upload.php';
 require_once __DIR__ . '/lib/mailer.php';
 require_once __DIR__ . '/lib/layout.php';
+
+// 作者信息校验需要拿到最终输出，先做输出缓冲
+ob_start();
+register_shutdown_function('attribution_shutdown_check');

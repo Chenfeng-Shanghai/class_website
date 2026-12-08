@@ -8,3 +8,4 @@ define('APP_VERSION', '3.3.0');
 define('APP_NAME', '班级网');
 define('APP_AUTHOR', '尘封雁归');
 define('APP_AUTHOR_URL', 'https://xieyc.net');
+define('APP_ATTRIBUTION', '尘封雁归出品 QQ918559636');

@@ -361,6 +361,7 @@ function admin_header(string $title, string $actions = ''): void
     echo '    <span class="admin-version">v' . e(APP_VERSION) . '</span>' . "\n";
     echo '    <a class="admin-logout" href="logout.php">退出</a>' . "\n";
     echo '  </div>' . "\n";
+    echo '  <div class="admin-credit" id="authorCredit">' . e(attribution_text()) . '</div>' . "\n";
     echo '</aside>' . "\n";
 
     echo '<main class="admin-main">' . "\n";
