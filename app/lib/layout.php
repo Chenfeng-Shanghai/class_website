@@ -18,6 +18,34 @@ function nav_html(): string
  * localStorage，新页面加载后按记录续播——换页时只会有极短的缓冲间隙，
  * 但音轨位置是连续的，暂停后换页也能接着放。
  */
+/** 尽早应用深浅色，避免刷新时闪一下 */
+function theme_boot_script(): string
+{
+    return '<script>(function(){try{'
+        . 'var k="classsite:theme",v=localStorage.getItem(k);'
+        . 'if(v!=="dark"&&v!=="light"){'
+        . 'v=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";'
+        . '}'
+        . 'document.documentElement.setAttribute("data-theme",v);'
+        . '}catch(e){}})();</script>';
+}
+
+/** 左下角的深浅色切换按钮 */
+function theme_toggle_html(): string
+{
+    $sun  = '<svg class="ti-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">'
+        . '<circle cx="12" cy="12" r="4.2" fill="currentColor"/>'
+        . '<g stroke="currentColor" stroke-width="1.7" stroke-linecap="round">'
+        . '<path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5"/>'
+        . '</g></svg>';
+    $moon = '<svg class="ti-moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">'
+        . '<path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z" fill="currentColor"/>'
+        . '</svg>';
+
+    return '<button class="theme-toggle" id="themeToggle" type="button"'
+        . ' aria-label="切换深浅色" title="切换深浅色">' . $sun . $moon . '</button>';
+}
+
 function music_player_html(): string
 {
     $tracks = music_tracks_url();
@@ -289,8 +317,10 @@ function page_open(string $title, string $bodyClass = 'page-center', string $ass
         echo '<link rel="stylesheet" href="' . e($assetPrefix) . 'theme-apple.css?v=' . e(asset_version('assets/theme-apple.css')) . '">' . "\n";
     }
     echo '<script defer src="' . e($assetPrefix) . 'app.js?v=' . e(asset_version('assets/app.js')) . '"></script>' . "\n";
+    echo theme_boot_script() . "\n";
     echo '</head>' . "\n";
     echo '<body class="' . e($bodyClass) . '">' . "\n";
+    echo theme_toggle_html() . "\n";
     echo music_player_html();
 }
 
@@ -335,8 +365,10 @@ function admin_header(string $title, string $actions = ''): void
         echo '<link rel="stylesheet" href="../assets/theme-apple.css?v=' . e(asset_version('assets/theme-apple.css')) . '">' . "\n";
     }
     echo '<script defer src="../assets/app.js?v=' . e(asset_version('assets/app.js')) . '"></script>' . "\n";
+    echo theme_boot_script() . "\n";
     echo '</head>' . "\n";
     echo '<body class="admin-body">' . "\n";
+    echo theme_toggle_html() . "\n";
     echo '<div class="admin-shell">' . "\n";
 
     echo '<aside class="admin-sidebar">' . "\n";

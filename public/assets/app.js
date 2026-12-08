@@ -169,9 +169,32 @@
         });
     });
 
-    /* ---------- 3. 启动 ---------- */
+    /* ---------- 3. 深浅色切换 ---------- */
+    function initTheme() {
+        var btn = document.getElementById('themeToggle');
+        if (!btn) return;
+
+        function current() {
+            return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        }
+        function label() {
+            btn.setAttribute('aria-label', current() === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+            btn.setAttribute('title', current() === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+        }
+
+        btn.addEventListener('click', function () {
+            var next = current() === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('classsite:theme', next); } catch (e) {}
+            label();
+        });
+        label();
+    }
+
+    /* ---------- 4. 启动 ---------- */
     function boot() {
         document.querySelectorAll('input[type="file"]').forEach(enhanceFile);
+        initTheme();
     }
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', boot);
