@@ -28,8 +28,8 @@ function music_player_html(): string
     $count = count($tracks);
     $json  = json_encode($tracks, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-    $iconPlay  = '<svg class="mp-icon mp-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.2v13.6L19.4 12z" fill="currentColor"/></svg>';
-    $iconPause = '<svg class="mp-icon mp-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6.8" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/><rect x="13.4" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/></svg>';
+    $iconPlay  = '<svg class="mp-icon mp-play" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.2v13.6L19.4 12z" fill="currentColor"/></svg>';
+    $iconPause = '<svg class="mp-icon mp-pause" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.8" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/><rect x="13.4" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/></svg>';
     $iconPrev  = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="5" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M18.6 5.5v13L9.2 12z" fill="currentColor"/></svg>';
     $iconNext  = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="16.6" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M5.4 5.5v13L14.8 12z" fill="currentColor"/></svg>';
 
@@ -59,6 +59,9 @@ function music_player_html(): string
 
     var audio   = document.getElementById('bgMusic');
     var player  = document.getElementById('musicPlayer');
+    var fab     = document.getElementById('musicFab');
+    var panel   = document.getElementById('musicPanel');
+    var ring    = document.getElementById('musicRing');
     var btn     = document.getElementById('musicToggle');
     var prevBtn = document.getElementById('musicPrev');
     var nextBtn = document.getElementById('musicNext');
@@ -70,6 +73,7 @@ function music_player_html(): string
     var titleEl = document.getElementById('musicTitle');
     if (!audio || !btn || !player) return;
 
+    var RING_LEN = 2 * Math.PI * 20;
     var KEY = 'classsite:bgm';
     var saved = { idx: 0, time: 0, intent: '' };
     try { saved = Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -78,6 +82,31 @@ function music_player_html(): string
     var intent = saved.intent || '';
     var idx = (Number.isInteger(saved.idx) && saved.idx >= 0 && saved.idx < n) ? saved.idx : 0;
 
+    /* ---------- 展开 / 折叠 ---------- */
+    function openPanel() {
+        player.classList.add('is-open');
+        player.classList.remove('is-collapsed');
+        fab.setAttribute('aria-expanded', 'true');
+        render();
+    }
+    function closePanel() {
+        player.classList.remove('is-open');
+        player.classList.add('is-collapsed');
+        fab.setAttribute('aria-expanded', 'false');
+    }
+    fab.addEventListener('click', function (e) {
+        e.stopPropagation();
+        player.classList.contains('is-open') ? closePanel() : openPanel();
+    });
+    panel.addEventListener('click', function (e) { e.stopPropagation(); });
+    document.addEventListener('click', function (e) {
+        if (player.classList.contains('is-open') && !player.contains(e.target)) closePanel();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closePanel();
+    });
+
+    /* ---------- 工具 ---------- */
     function trackName(i) {
         var name = decodeURIComponent((tracks[i] || '').split('/').pop() || '');
         return name.replace(/\.[^.]+$/, '').replace(/_/g, ' ') || '背景音乐';
@@ -88,8 +117,10 @@ function music_player_html(): string
         return m + ':' + (s < 10 ? '0' : '') + s;
     }
     function sync() {
-        btn.classList.toggle('is-playing', !audio.paused);
-        player.classList.toggle('is-playing', !audio.paused);
+        var playing = !audio.paused;
+        btn.classList.toggle('is-playing', playing);
+        fab.classList.toggle('is-playing', playing);
+        player.classList.toggle('is-playing', playing);
     }
     function save() {
         try {
@@ -104,16 +135,24 @@ function music_player_html(): string
         if (curEl) curEl.textContent = fmt(audio.currentTime);
         if (durEl) durEl.textContent = fmt(d);
         if (bar) bar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+        if (ring) ring.style.strokeDashoffset = String(RING_LEN * (1 - p));
     }
 
     var blocked = false;
     function markBlocked() {
         blocked = true;
+        fab.classList.add('is-blocked');
         btn.classList.add('is-blocked');
-        btn.title = '点击继续播放';
+        fab.title = '点击继续播放';
+    }
+    function clearBlocked() {
+        blocked = false;
+        fab.classList.remove('is-blocked');
+        btn.classList.remove('is-blocked');
+        fab.title = '打开播放器';
     }
     function playNow() {
-        return audio.play().then(function () { blocked = false; btn.classList.remove('is-blocked'); sync(); save(); })
+        return audio.play().then(function () { clearBlocked(); sync(); save(); })
                            .catch(function () { markBlocked(); });
     }
 
@@ -126,7 +165,6 @@ function music_player_html(): string
         render();
         if (autoplay) { intent = 'play'; playNow(); } else { save(); }
     }
-
     audio.loop = (n === 1);
 
     /* ---------- 进度条 ---------- */
@@ -167,11 +205,7 @@ function music_player_html(): string
         }
         if (titleEl) titleEl.textContent = trackName(idx);
         render();
-        if (intent === 'play') {
-            playNow();
-        } else if (intent === '') {
-            playNow();
-        }
+        if (intent === 'play' || intent === '') { playNow(); }
         sync();
     }
     audio.addEventListener('loadedmetadata', onMeta, { once: true });
@@ -185,9 +219,7 @@ function music_player_html(): string
     audio.addEventListener('play', sync);
     audio.addEventListener('pause', sync);
     audio.addEventListener('durationchange', render);
-    audio.addEventListener('ended', function () {
-        if (n > 1) { loadTrack(idx + 1, true); }
-    });
+    audio.addEventListener('ended', function () { if (n > 1) loadTrack(idx + 1, true); });
 
     window.addEventListener('pagehide', save);
     window.addEventListener('beforeunload', save);
@@ -206,8 +238,6 @@ function music_player_html(): string
 
     function resume() {
         if (!blocked) return;
-        blocked = false;
-        btn.classList.remove('is-blocked');
         intent = 'play';
         playNow();
     }
@@ -215,10 +245,10 @@ function music_player_html(): string
         window.addEventListener(ev, resume, { passive: true });
     });
 
-    // 初始化曲目
+    /* ---------- 初始化 ---------- */
+    if (ring) ring.style.strokeDasharray = String(RING_LEN);
     audio.src = tracks[idx];
     if (titleEl) titleEl.textContent = trackName(idx);
-    if (audio.readyState >= 1) { onMeta(); }
     audio.load();
     render();
 })();
@@ -226,11 +256,20 @@ function music_player_html(): string
 JS;
 
     return '<audio id="bgMusic" preload="auto"></audio>'
-        . '<div class="music-player" id="musicPlayer" data-count="' . $count . '">'
-        .   '<div class="music-title" id="musicTitle">背景音乐</div>'
-        .   $controls
-        .   $bar
-        .   $times
+        . '<div class="music-player is-collapsed" id="musicPlayer" data-count="' . $count . '">'
+        .   '<button class="music-fab" id="musicFab" type="button" aria-expanded="false" aria-label="打开播放器" title="打开播放器">'
+        .     '<svg class="music-ring" viewBox="0 0 44 44" aria-hidden="true">'
+        .       '<circle class="music-ring-bg" cx="22" cy="22" r="20"></circle>'
+        .       '<circle class="music-ring-fg" id="musicRing" cx="22" cy="22" r="20"></circle>'
+        .     '</svg>'
+        .     '<span class="music-fab-icon">♪</span>'
+        .   '</button>'
+        .   '<div class="music-panel" id="musicPanel">'
+        .     '<div class="music-title" id="musicTitle">背景音乐</div>'
+        .     $controls
+        .     $bar
+        .     $times
+        .   '</div>'
         . '</div>'
         . '<script>var MUSIC_TRACKS = ' . $json . ';</script>'
         . $script;

@@ -970,21 +970,71 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
 }
 .inline-email .btn { padding: 5px 9px; font-size: 0.78rem; }
 
-/* ---------- 背景音乐播放器（播放列表 + 自定义进度条） ---------- */
+/* ---------- 背景音乐播放器（折叠按钮 + 展开面板） ---------- */
 .music-player {
     position: fixed; right: 20px; bottom: 20px; z-index: 60;
+}
+
+/* 折叠态：圆形按钮 + 环形进度 */
+.music-fab {
+    position: relative;
+    width: 50px; height: 50px; border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: grid; place-items: center;
+    box-shadow: var(--shadow);
+    transition: transform .18s var(--ease), background .18s var(--ease),
+                color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.music-fab:hover { transform: scale(1.06); color: var(--text); box-shadow: var(--shadow-lg); }
+.music-fab.is-playing {
+    background: var(--accent-grad);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 8px 22px -8px rgba(99, 102, 241, .9);
+}
+.music-fab-icon { font-size: 1.15rem; line-height: 1; }
+
+.music-ring {
+    position: absolute; inset: -4px;
+    width: calc(100% + 8px); height: calc(100% + 8px);
+    transform: rotate(-90deg);
+    pointer-events: none;
+}
+.music-ring-bg { fill: none; stroke: var(--border); stroke-width: 2.5; }
+.music-ring-fg {
+    fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round;
+    transition: stroke-dashoffset .25s linear;
+}
+.music-fab.is-playing .music-ring-fg { stroke: #fff; opacity: .9; }
+
+/* 展开面板 */
+.music-panel {
+    position: absolute; right: 0; bottom: calc(100% + 12px);
     width: 272px;
     display: flex; flex-direction: column; gap: 8px;
-    padding: 14px 16px 10px;
-    background: color-mix(in srgb, var(--bg-elevated) 90%, transparent);
+    padding: 14px 16px 11px;
+    background: color-mix(in srgb, var(--bg-elevated) 96%, transparent);
     backdrop-filter: blur(14px) saturate(160%);
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     border: 1px solid var(--border);
     border-radius: 18px;
     box-shadow: var(--shadow-lg);
-    transition: transform .22s var(--ease), box-shadow .22s var(--ease);
+    transform-origin: bottom right;
+    opacity: 0;
+    transform: translateY(10px) scale(.95);
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .22s var(--ease), transform .22s var(--ease), visibility .22s;
 }
-.music-player:hover { transform: translateY(-2px); }
+.music-player.is-open .music-panel {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    visibility: visible;
+    pointer-events: auto;
+}
 
 .music-title {
     text-align: center;
@@ -1010,7 +1060,8 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
     border: 1px solid var(--border-strong);
     background: var(--bg-soft); color: var(--text-muted);
     cursor: pointer; display: grid; place-items: center;
-    transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease);
+    transition: background .18s var(--ease), color .18s var(--ease),
+                border-color .18s var(--ease), transform .18s var(--ease);
 }
 .music-toggle:hover { transform: scale(1.05); color: var(--text); }
 .music-toggle.is-playing {
@@ -1046,7 +1097,7 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
     transition: opacity .18s var(--ease), transform .18s var(--ease);
     pointer-events: none;
 }
-.music-player:hover .music-bar-thumb,
+.music-panel:hover .music-bar-thumb,
 .music-player.is-playing .music-bar-thumb,
 .music-bar:focus-visible .music-bar-thumb,
 .music-bar:active .music-bar-thumb {
@@ -1061,18 +1112,22 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
 }
 
 /* 播放被浏览器拦截时的提示态 */
+.music-fab.is-blocked,
 .music-toggle.is-blocked {
     background: var(--warn-soft); color: var(--warn);
     border-color: color-mix(in srgb, var(--warn) 45%, transparent);
     animation: music-hint 1.8s ease-in-out infinite;
 }
+.music-fab.is-blocked .music-ring-fg { stroke: var(--warn); }
 @keyframes music-hint {
     0%, 100% { box-shadow: 0 0 0 0 rgba(180, 83, 9, .30); }
     50%      { box-shadow: 0 0 0 9px rgba(180, 83, 9, 0); }
 }
 
 @media (max-width: 720px) {
-    .music-player { width: 214px; right: 12px; bottom: 12px; padding: 12px 12px 8px; }
+    .music-player { right: 14px; bottom: 14px; }
+    .music-fab { width: 46px; height: 46px; }
+    .music-panel { width: 232px; padding: 12px 13px 9px; right: 0; }
     .music-title { font-size: 0.74rem; }
     .music-controls { gap: 12px; }
     .music-toggle { width: 40px; height: 40px; }
