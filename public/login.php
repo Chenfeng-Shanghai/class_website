@@ -254,10 +254,18 @@ $conn->close();
         </button>
     </form>
 
+    <?php
+    // 后台同时开启「注册总开关」与「第三方注册」时，未绑定的第三方账号会直接建号
+    $oauthAutoRegister = setting('reg_enabled', '0') === '1'
+        && setting('reg_oauth', '1') === '1'
+        && oauth_is_configured();
+    ?>
     <?php if (empty($pending_bind_notice) && oauth_is_configured()): ?>
         <div class="divider">第三方登录</div>
 <?php include APP_VIEWS . '/oauth-buttons.php'; ?>
-        <p class="hint" style="text-align:center">仅限已绑定账号的用户使用</p>
+        <p class="hint" style="text-align:center">
+            <?= $oauthAutoRegister ? '未注册的第三方账号将自动注册' : '仅限已绑定账号的用户使用' ?>
+        </p>
     <?php endif ?>
 
     <p class="auth-foot">

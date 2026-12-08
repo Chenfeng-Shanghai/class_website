@@ -163,22 +163,14 @@ if (is_post() && $regEnabled) {
     <?php elseif ($emailRegOn): ?>
         <p class="auth-sub">用邮箱验证码注册。</p>
 
-        <form method="post" class="form" style="margin-bottom:14px">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="send_code">
-            <label class="field">
-                <span>邮箱地址</span>
-                <input type="email" name="email" value="<?= e($lastEmail) ?>" autocomplete="email" required>
-            </label>
-            <button type="submit" class="btn btn-sm">发送验证码</button>
-        </form>
-
         <form method="post" class="form">
             <?= csrf_field() ?>
-            <input type="hidden" name="action" value="register">
             <label class="field">
                 <span>邮箱地址</span>
-                <input type="email" name="email" value="<?= e($lastEmail) ?>" required>
+                <div class="inline-email">
+                    <input type="email" name="email" value="<?= e($lastEmail) ?>" autocomplete="email" required>
+                    <button type="submit" name="action" value="send_code" class="btn btn-sm" formnovalidate>发送验证码</button>
+                </div>
             </label>
             <label class="field">
                 <span>验证码（6 位数字）</span>
@@ -196,24 +188,17 @@ if (is_post() && $regEnabled) {
                 <span>确认密码</span>
                 <input type="password" name="confirm_password" minlength="6" autocomplete="new-password" required>
             </label>
-            <button type="submit" class="btn btn-primary btn-block">完成注册</button>
+            <button type="submit" name="action" value="register" class="btn btn-primary btn-block">完成注册</button>
         </form>
 
     <?php else: ?>
-        <p class="auth-sub">
-            <?= $oauthRegOn ? '请用第三方账号一键注册。' : '本站未开启邮箱注册，暂时无法注册。' ?>
-        </p>
-    <?php endif ?>
-
-    <?php if ($oauthRegOn): ?>
-        <?php if ($emailRegOn): ?><div class="divider">或</div><?php endif ?>
-        <div class="oauth-buttons">
-            <a class="oauth-btn qq" href="connect.php?type=qq&reg=1">QQ 一键注册</a>
-            <a class="oauth-btn wechat" href="connect.php?type=wx&reg=1">微信一键注册</a>
-            <a class="oauth-btn alipay" href="connect.php?type=alipay&reg=1">支付宝一键注册</a>
-            <a class="oauth-btn weibo" href="connect.php?type=sina&reg=1">微博一键注册</a>
-        </div>
-        <p class="hint" style="text-align:center">首次使用会自动创建账号并完成绑定</p>
+        <p class="auth-sub">本站未开启邮箱注册，暂时无法注册。</p>
+        <?php if ($oauthRegOn): ?>
+            <p class="hint" style="text-align:center">
+                如需使用第三方账号，请到 <a href="login.php">登录页</a> 直接登录，
+                未注册的账号会自动创建。
+            </p>
+        <?php endif ?>
     <?php endif ?>
 
     <p class="auth-foot"><a href="login.php">已有账号？去登录</a></p>
