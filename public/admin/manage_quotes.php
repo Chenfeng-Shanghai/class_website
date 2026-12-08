@@ -51,7 +51,7 @@ $result = $conn->query($sql);
                             <span class="quote-date"><?= e(date('Y-m-d H:i', strtotime((string) $row['add_date']))) ?></span>
                         </div>
                         <div class="quote-actions">
-                            <form action="" method="post" onsubmit="return confirm('确定删除这条语录？')">
+                            <form action="" method="post" data-confirm="确定删除这条语录？">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="quote_id" value="<?= (int) $row['id'] ?>">
                                 <button type="submit" name="delete_quote" class="btn btn-sm btn-danger">删除</button>

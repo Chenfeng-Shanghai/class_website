@@ -108,9 +108,8 @@ if (isset($_GET['unbind']) && isset($_GET['id'])) {
                             </div>
                         </div>
                     </div>
-                    <button class="unbind-btn" onclick="if(confirm('确定要解绑吗？')) window.location.href='bind_oauth.php?unbind=1&id=<?php echo $binding['id']; ?>'">
-                        解绑
-                    </button>
+                    <a class="unbind-btn" href="bind_oauth.php?unbind=1&id=<?php echo $binding['id']; ?>"
+                       data-confirm-click="确定要解绑这个第三方账号吗？">解绑</a>
                 </div>
                 <?php endforeach; ?>
             <?php else: ?>

@@ -68,8 +68,7 @@ $rows = chat_fetch(0, 100);
                         <span class="chat-admin-badge">管理员</span>
                     <?php endif ?>
                     <span class="chat-time"><?= e(date('m-d H:i', strtotime((string) $r['created_at']))) ?></span>
-                    <form method="post" style="margin-left:auto"
-                          onsubmit="return confirm('删除这条消息？')">
+                    <form method="post" style="margin-left:auto" data-confirm="删除这条消息？">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">

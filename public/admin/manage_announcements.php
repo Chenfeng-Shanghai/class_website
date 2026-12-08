@@ -265,8 +265,8 @@ $active_count = $active_result->fetch_assoc()['count'];
                                 
                                 <div class="form-actions" style="margin-top: 10px;">
                                     <button type="submit" name="edit_announcement">更新公告</button>
-                                    <button type="submit" name="delete_announcement" 
-                                            onclick="return confirm('确定要删除这个公告吗？')">删除公告</button>
+                                    <button type="submit" name="delete_announcement"
+                                            data-confirm-click="确定要删除这个公告吗？">删除公告</button>
                                 </div>
                             </form>
                         </div>

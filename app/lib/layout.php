@@ -285,6 +285,7 @@ function page_open(string $title, string $bodyClass = 'page-center', string $ass
     echo '<meta name="viewport" content="width=device-width, initial-scale=1">' . "\n";
     echo '<title>' . e($title) . ' · ' . e($site) . '</title>' . "\n";
     echo '<link rel="stylesheet" href="' . e($assetPrefix) . 'style.css?v=' . e(asset_version('assets/style.css')) . '">' . "\n";
+    echo '<script defer src="' . e($assetPrefix) . 'app.js?v=' . e(asset_version('assets/app.js')) . '"></script>' . "\n";
     echo '</head>' . "\n";
     echo '<body class="' . e($bodyClass) . '">' . "\n";
     echo music_player_html();
@@ -327,6 +328,7 @@ function admin_header(string $title, string $actions = ''): void
     echo '<meta name="viewport" content="width=device-width, initial-scale=1">' . "\n";
     echo '<title>' . e($title) . ' · ' . e($site) . ' 后台</title>' . "\n";
     echo '<link rel="stylesheet" href="../assets/style.css?v=' . e(asset_version('assets/style.css')) . '">' . "\n";
+    echo '<script defer src="../assets/app.js?v=' . e(asset_version('assets/app.js')) . '"></script>' . "\n";
     echo '</head>' . "\n";
     echo '<body class="admin-body">' . "\n";
     echo '<div class="admin-shell">' . "\n";

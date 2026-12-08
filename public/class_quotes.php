@@ -97,7 +97,7 @@ $result = $conn->query('SELECT * FROM quotes ORDER BY add_date DESC');
                     <?php if ($canEdit): ?>
                         <div class="quote-actions">
                             <form action="delete_quote.php" method="post"
-                                  onsubmit="return confirm('确定删除这条语录？删除后不可恢复。')">
+                                  data-confirm="确定删除这条语录？删除后不可恢复。">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="quote_id" value="<?= (int) $row['id'] ?>">
                                 <button type="submit" class="btn btn-sm btn-danger">删除</button>

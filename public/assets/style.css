@@ -1167,3 +1167,131 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
 @media (max-width: 720px) {
     .chat-list { max-height: 52vh; }
 }
+
+/* ==========================================================================
+   28. 自定义表单控件（替换原生控件）
+   ========================================================================== */
+
+/* 原生文件框隐藏，改由 .u-file 接管 */
+input.u-file-input,
+.field input[type="file"].u-file-input,
+.field input.u-file-input {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.u-file {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 12px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg-soft);
+    transition: border-color .18s var(--ease), background .18s var(--ease), box-shadow .18s var(--ease);
+}
+.u-file:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong)); }
+.u-file.is-dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.u-file.has-file { border-style: solid; border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+
+.u-file-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font: inherit; font-size: 0.86rem; font-weight: 550;
+    cursor: pointer;
+    transition: transform .16s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+    box-shadow: var(--shadow-sm);
+    flex: none;
+}
+.u-file-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); border-color: var(--accent); }
+.u-file-btn:active { transform: translateY(0); }
+.u-file-btn svg { color: var(--accent); }
+
+.u-file-name {
+    font-size: 0.84rem; color: var(--text-faint);
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.u-file-name.has-file { color: var(--ok); font-weight: 550; }
+
+/* 自定义复选框 */
+input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px; height: 18px;
+    flex: none;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 5px;
+    background-color: var(--bg-soft);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 72%;
+    cursor: pointer;
+    transition: background-color .16s var(--ease), border-color .16s var(--ease), box-shadow .16s var(--ease);
+    position: relative;
+    top: -1px;
+}
+input[type="checkbox"]:hover { border-color: var(--accent); }
+input[type="checkbox"]:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+input[type="checkbox"]:checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4l3 3 6.6-6.8' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }
+
+/* 自定义下拉框（触发器样式，弹出列表仍由系统绘制） */
+select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6.2l4 4 4-4' fill='none' stroke='%238b93a7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px;
+    padding-right: 34px;
+    cursor: pointer;
+}
+
+/* 数字输入去掉原生上下箭头 */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* 自定义确认框 */
+.u-modal-mask {
+    position: fixed; inset: 0; z-index: 200;
+    display: grid; place-items: center;
+    padding: 20px;
+    background: rgba(9, 11, 17, .45);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition: opacity .18s var(--ease);
+}
+.u-modal-mask.is-open { opacity: 1; }
+.u-modal {
+    width: min(400px, 100%);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 22px 24px 18px;
+    transform: translateY(10px) scale(.97);
+    transition: transform .18s var(--ease);
+}
+.u-modal-mask.is-open .u-modal { transform: none; }
+.u-modal-text { margin: 0 0 18px; font-size: 0.95rem; line-height: 1.65; color: var(--text); }
+.u-modal-actions { display: flex; gap: 10px; justify-content: flex-end; }

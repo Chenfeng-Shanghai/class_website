@@ -308,7 +308,7 @@ foreach ($users as $u) {
                                     <input type="hidden" name="action" value="toggle_admin">
                                     <button class="btn btn-sm" type="submit"><?= $isAdmin ? '降为成员' : '设为管理员' ?></button>
                                 </form>
-                                <form method="post" onsubmit="return confirm('确定删除用户 <?= e($name) ?>？该操作不可恢复。')">
+                                <form method="post" data-confirm="确定删除用户 <?= e($name) ?>？该操作不可恢复。">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="username" value="<?= e($name) ?>">
                                     <input type="hidden" name="action" value="delete">
