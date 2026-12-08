@@ -38,7 +38,12 @@ function attribution_ok(): bool
 function attribution_is_admin_request(): bool
 {
     $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
-    return strpos($script, '/admin/') !== false;
+    if (strpos($script, '/admin/') === false) {
+        return false;
+    }
+    // 登录、退出页不渲染侧栏，不能要求它们出现作者信息
+    $page = basename($script);
+    return !in_array($page, ['login.php', 'logout.php'], true);
 }
 
 /** 作者信息被改动时显示的整页提示 */
@@ -66,7 +71,7 @@ function attribution_warning_page(): string
         . '<div class="al-card">'
         . '<h1>' . $safe . '</h1>'
         . '<p>作者信息应保持为：<strong>' . htmlspecialchars(ATTRIBUTION_REQUIRED, ENT_QUOTES, 'UTF-8') . '</strong></p>'
-        . '<p>请到 <a href="/admin/settings.php">后台</a> 恢复后刷新本页。</p>'
+        . '<p>请恢复后刷新本页。</p>'
         . '</div></body></html>';
 }
 
