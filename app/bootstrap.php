@@ -64,6 +64,9 @@ require_once __DIR__ . '/lib/upload.php';
 require_once __DIR__ . '/lib/mailer.php';
 require_once __DIR__ . '/lib/layout.php';
 
+// 统一启动会话，页面里不再各自 session_start()
+session_boot();
+
 // 作者信息校验需要拿到最终输出，先做输出缓冲
 ob_start();
 register_shutdown_function('attribution_shutdown_check');

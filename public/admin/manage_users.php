@@ -7,7 +7,7 @@ if (!file_exists(SQL_CONFIG)) {
 require SQL_CONFIG;
 ensure_schema($conn);
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    session_boot();
 }
 if (empty($_SESSION['admin_logged_in'])) {
     redirect('login.php');

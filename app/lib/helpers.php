@@ -9,6 +9,14 @@ function e($value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** 确保会话已启动（全站统一入口，避免页面忘记 session_start） */
+function session_boot(): void
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+}
+
 /** 302 跳转并结束请求（用 void 以兼容 PHP 7.4） */
 function redirect(string $location): void
 {
@@ -20,7 +28,7 @@ function redirect(string $location): void
 function flash(string $message, string $type = 'success'): void
 {
     if (session_status() === PHP_SESSION_NONE) {
-        session_start();
+        session_boot();
     }
     $_SESSION['_flash'][] = ['message' => $message, 'type' => $type];
 }
@@ -29,7 +37,7 @@ function flash(string $message, string $type = 'success'): void
 function take_flashes(): array
 {
     if (session_status() === PHP_SESSION_NONE) {
-        session_start();
+        session_boot();
     }
     $list = $_SESSION['_flash'] ?? [];
     unset($_SESSION['_flash']);
@@ -71,7 +79,7 @@ function query(string $key, string $default = ''): string
 function csrf_token(): string
 {
     if (session_status() === PHP_SESSION_NONE) {
-        session_start();
+        session_boot();
     }
     if (empty($_SESSION['_csrf'])) {
         $_SESSION['_csrf'] = bin2hex(random_bytes(16));

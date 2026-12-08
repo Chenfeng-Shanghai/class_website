@@ -6,7 +6,7 @@ if (!file_exists(SQL_CONFIG)) {
 require SQL_CONFIG;
 ensure_schema($conn);
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    session_boot();
 }
 
 // 游客可浏览，不可发/改/删

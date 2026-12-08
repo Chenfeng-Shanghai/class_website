@@ -11,7 +11,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
-session_start();
+session_boot();
 @header('Content-Type: text/html; charset=UTF-8');
 
 // 聚合登录配置保存在数据库，必须先建立连接再读取

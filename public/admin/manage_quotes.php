@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
-session_start();
-
+session_boot();
 if (!file_exists(SQL_CONFIG)) {
     header("Location: ../install.php");
     exit();

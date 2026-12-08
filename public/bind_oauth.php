@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../app/bootstrap.php';
-session_start();
-
+session_boot();
 // 如果用户未登录，重定向到登录页面
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");

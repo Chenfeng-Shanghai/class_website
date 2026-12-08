@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../app/bootstrap.php';
-session_start();
-
+session_boot();
 // 检查数据库连接文件是否存在
 if (!file_exists(SQL_CONFIG)) {
     header("Location: install.php");

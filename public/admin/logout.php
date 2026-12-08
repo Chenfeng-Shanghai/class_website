@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
-session_start();
-
+session_boot();
 // 销毁会话并清除所有 session 数据
 session_unset();
 session_destroy();

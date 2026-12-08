@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../app/bootstrap.php';
 /* ---------- 基础引入 ---------- */
-session_start();
+session_boot();
 if (!file_exists(SQL_CONFIG)) { header("Location: install.php"); exit(); }
 require SQL_CONFIG;
 ensure_schema($conn);

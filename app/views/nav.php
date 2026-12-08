@@ -5,7 +5,7 @@ if (!defined('APP_ROOT')) {
 }
 
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    session_boot();
 }
 
 if (!file_exists(SQL_CONFIG)) {
