@@ -54,7 +54,14 @@ function music_player_html(): string
         if (sameTrack() && state.time > 0.5 && state.time < audio.duration - 0.5) {
             audio.currentTime = state.time;
         }
-        if (intent === 'play') { audio.play().then(sync).catch(sync); }
+        if (intent === 'play') {
+            // 之前是播放状态：续播
+            audio.play().then(sync).catch(function () { markBlocked(); });
+        } else if (intent === '') {
+            // 首次访问：先尝试自动播放，被浏览器拦截再提示
+            audio.play().then(function () { intent = 'play'; save(); sync(); })
+                        .catch(function () { markBlocked(); });
+        }
         sync();
     });
 
