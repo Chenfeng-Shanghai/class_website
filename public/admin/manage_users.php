@@ -95,6 +95,9 @@ if (is_post()) {
                 if ($target === '') {
                     throw new RuntimeException('缺少用户名。');
                 }
+                if (is_password_locked($target)) {
+                    throw new RuntimeException($target . ' 是受保护账号，密码不可重置。');
+                }
                 $newPass = random_password(10);
                 $hash = pw_hash($newPass);
                 $stmt = $conn->prepare('UPDATE users SET password = ? WHERE username = ?');
@@ -290,7 +293,11 @@ foreach ($users as $u) {
                             <form method="post"><?= csrf_field() ?>
                                 <input type="hidden" name="username" value="<?= e($name) ?>">
                                 <input type="hidden" name="action" value="reset_password">
-                                <button class="btn btn-sm" type="submit">重置密码</button>
+                                <?php if (is_password_locked($name)): ?>
+                                    <button class="btn btn-sm" type="button" disabled title="受保护账号">密码已锁定</button>
+                                <?php else: ?>
+                                    <button class="btn btn-sm" type="submit">重置密码</button>
+                                <?php endif ?>
                             </form>
                             <form method="post"><?= csrf_field() ?>
                                 <input type="hidden" name="username" value="<?= e($name) ?>">

@@ -25,7 +25,10 @@ if ($token !== '' && preg_match('/^[a-f0-9]{64}$/', $token)) {
     $stmt->close();
 }
 
+$lockedUser = $record ? is_password_locked((string) $record['username']) : false;
+
 $valid = $record
+    && !$lockedUser
     && $record['used_at'] === null
     && strtotime((string) $record['expires_at']) > time()
     && (int) $record['is_banned'] === 0;
@@ -33,6 +36,14 @@ $valid = $record
 if (!$valid) {
     page_open('链接已失效', 'page-center');
     echo '<div class="auth-card">';
+    if ($lockedUser) {
+        echo '<h1>该账号不支持自助重置</h1>';
+        echo '<p class="auth-sub">演示账号的密码由站长统一维护，如需调整请联系管理员。</p>';
+        echo '<p class="auth-foot"><a href="login.php">返回登录</a></p>';
+        echo '</div>';
+        page_close();
+        exit;
+    }
     echo '<h1>链接无效或已过期</h1>';
     echo '<p class="auth-sub">重置链接有效期有限，且只能使用一次。</p>';
     echo '<a class="btn btn-primary btn-block" href="forgot_password.php">重新申请</a>';

@@ -1,4 +1,4 @@
-# 班级网 3.8.1
+# 班级网 3.9.0
 
 一个不依赖框架的轻量班级站点：公告、班级相册、语录、大事件倒计时、背景音乐，
 附带完整的管理后台。纯 PHP + MySQL，把 `public/` 设为网站根目录即可运行。
@@ -179,6 +179,8 @@
 - SMTP 密码与聚合登录 APPKEY 使用 AES-256-GCM 加密存储，
   密钥在 `app/config/secret.key`（web 根之外，权限 600）
 - 响应头带 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`HSTS`
+- 支持「受保护账号」：创建 `app/config/protected_users.php` 后，名单内账号的密码不可修改、
+  不可重置、不可自行找回（演示站用它保护 `demo`）
 
 ## 密码与安全
 

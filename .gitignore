@@ -1,6 +1,7 @@
 # 安装程序生成，含数据库账号密码，绝不能提交
 /app/config/sql.php
 /app/config/secret.key
+/app/config/protected_users.php
 
 # 运行期产生的数据
 /data/*

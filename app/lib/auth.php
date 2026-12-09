@@ -118,3 +118,29 @@ function login_record_attempt(string $username, bool $success): void
         }
     }
 }
+
+/* ---------- 受保护账号（演示站专用） ---------- */
+
+/**
+ * 读取站点级的受保护账号列表
+ * 配置文件不在仓库里，只在需要锁定的站点上创建：
+ *   app/config/protected_users.php  →  <?php return ['demo'];
+ */
+function protected_users(): array
+{
+    $file = APP_CONFIG . '/protected_users.php';
+    if (!is_file($file)) {
+        return [];
+    }
+    $list = @include $file;
+    if (!is_array($list)) {
+        return [];
+    }
+    return array_values(array_filter(array_map('strval', $list), static fn($v) => $v !== ''));
+}
+
+/** 该账号的密码是否被锁定（演示站用） */
+function is_password_locked(string $username): bool
+{
+    return in_array($username, protected_users(), true);
+}

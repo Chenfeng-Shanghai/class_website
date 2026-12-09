@@ -17,7 +17,12 @@ if (!isset($_SESSION['username'])) {
 $username = (string) $_SESSION['username'];
 $error = '';
 
-if (is_post()) {
+if (is_post() && is_password_locked($username)) {
+    csrf_verify();
+    $error = '演示账号的密码由站长统一维护，不支持修改。';
+}
+
+if (is_post() && !is_password_locked($username)) {
     csrf_verify();
     $current = (string) ($_POST['current_password'] ?? '');
     $next    = (string) ($_POST['new_password'] ?? '');
@@ -62,11 +67,15 @@ if (is_post()) {
     <h1>修改密码</h1>
     <p class="auth-sub"><?= e($username) ?></p>
 
+    <?php if (is_password_locked($username)): ?>
+        <div class="alert alert-info" role="status">演示账号的密码由站长统一维护，不支持修改。</div>
+    <?php endif ?>
+
     <?php if ($error !== ''): ?>
         <div class="alert alert-error"><?= e($error) ?></div>
     <?php endif ?>
 
-    <form method="post" class="form">
+    <form method="post" class="form" <?= is_password_locked($username) ? 'onsubmit="return false"' : '' ?>>
         <?= csrf_field() ?>
         <label class="field">
             <span>当前密码</span>
