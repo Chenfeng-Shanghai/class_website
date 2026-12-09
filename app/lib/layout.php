@@ -276,7 +276,7 @@ function music_player_html(): string
             return;
         }
         // 默认整条贴底（与页脚同宽），拖动过则恢复用户位置
-        lyricBar.style.bottom = (saved !== null && saved !== '') ? (parseFloat(saved) || 0) + 'px' : '0px';
+        lyricBar.style.bottom = (saved !== null && saved !== '') ? (parseFloat(saved) || 0) + 'px' : '16px';
     }
 
     if (lyricBar) {
