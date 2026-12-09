@@ -79,8 +79,11 @@ function music_player_html(): string
 
     $times = '<div class="music-times"><span id="musicCur">0:00</span><span id="musicDur">0:00</span></div>';
 
+    $iconLyric = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 6h14M5 11h9M5 16h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+
     $extra = '<div class="music-actions">'
         . '<button type="button" class="music-list-btn" id="musicListBtn" title="歌单">' . $iconList . '<span>歌单</span></button>'
+        . '<button type="button" class="music-list-btn" id="musicLyricBtn" title="显示 / 隐藏歌词">' . $iconLyric . '<span>歌词</span></button>'
         . '</div>'
         . '<div class="music-list hidden" id="musicList"></div>';
 
@@ -230,66 +233,188 @@ function music_player_html(): string
     }
 
     /* ---------- 歌词 ---------- */
+    var LYRIC_OFF = 'classsite:lyrics-off';
+    var LYRIC_POS = 'classsite:lyrics-bottom';
+    var lyricsOff = false;
+    try { lyricsOff = localStorage.getItem(LYRIC_OFF) === '1'; } catch (e) {}
+
+    var lyricBtn = document.getElementById('musicLyricBtn');
+
+    function syncLyricBtn() {
+        if (!lyricBtn) return;
+        lyricBtn.classList.toggle('is-off', lyricsOff);
+        lyricBtn.title = lyricsOff ? '显示歌词' : '隐藏歌词';
+    }
+
+    function applyLyricVisibility() {
+        syncLyricBtn();
+        if (!lyricBar) return;
+        if (lyricsOff) {
+            lyricBar.classList.remove('is-visible');
+        } else {
+            lyricBar.style.display = '';
+        }
+    }
+
+    if (lyricBtn) {
+        lyricBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            lyricsOff = !lyricsOff;
+            try { localStorage.setItem(LYRIC_OFF, lyricsOff ? '1' : '0'); } catch (e) {}
+            applyLyricVisibility();
+            if (!lyricsOff) { lastLyricIdx = -1; showLyrics(); }
+        });
+    }
+
+    // 歌词条位置：默认贴着页脚上方，长按可拖动
+    function initLyricPosition() {
+        if (!lyricBar) return;
+        var saved = null;
+        try { saved = localStorage.getItem(LYRIC_POS); } catch (e) {}
+        if (saved !== null && saved !== '') {
+            lyricBar.style.bottom = saved + 'px';
+            return;
+        }
+        // 默认整条贴底（与页脚同宽），拖动过则恢复用户位置
+        lyricBar.style.bottom = (saved !== null && saved !== '') ? (parseFloat(saved) || 0) + 'px' : '0px';
+    }
+
+    if (lyricBar) {
+        lyricBar.style.pointerEvents = 'auto';
+        var holdTimer = null, dragging = false;
+        var startY = 0, startBottom = 0;
+
+        lyricBar.addEventListener('pointerdown', function (e) {
+            if (lyricsOff) return;
+            startY = e.clientY;
+            startBottom = parseFloat(getComputedStyle(lyricBar).bottom) || 0;
+            holdTimer = setTimeout(function () {
+                dragging = true;
+                lyricBar.classList.add('is-dragging');
+                try { lyricBar.setPointerCapture(e.pointerId); } catch (err) {}
+            }, 350);
+        });
+        lyricBar.addEventListener('pointermove', function (e) {
+            if (!dragging) return;
+            var next = startBottom + (startY - e.clientY);
+            var maxBottom = window.innerHeight - lyricBar.offsetHeight - 8;
+            next = Math.max(0, Math.min(maxBottom, next));
+            lyricBar.style.bottom = next + 'px';
+        });
+        function endDrag() {
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+            if (dragging) {
+                dragging = false;
+                lyricBar.classList.remove('is-dragging');
+                try { localStorage.setItem(LYRIC_POS, parseFloat(getComputedStyle(lyricBar).bottom) || 0); } catch (e) {}
+            }
+        }
+        lyricBar.addEventListener('pointerup', endDrag);
+        lyricBar.addEventListener('pointercancel', endDrag);
+        lyricBar.addEventListener('pointerleave', function () { if (!dragging) { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } } });
+    }
+
     function parseLrc(text) {
         var out = [];
         (text || '').split('\n').forEach(function (line) {
-            var m = line.match(/\[(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?\]/);
-            if (!m) return;
-            var t = parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) / (m[3].length === 3 ? 1000 : 100) : 0);
+            var re = /\[(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+            var m, time = null;
+            while ((m = re.exec(line)) !== null) {
+                var frac = m[3] ? parseInt(m[3], 10) / (m[3].length === 3 ? 1000 : 100) : 0;
+                time = parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + frac;
+            }
+            if (time === null) return;
             var txt = line.replace(/\[[^\]]*\]/g, '').trim();
-            if (txt) out.push({ time: t, text: txt });
+            if (txt) out.push({ time: time, text: txt });
         });
         out.sort(function (a, b) { return a.time - b.time; });
         return out;
     }
 
+    /* 歌词缓存：在线按 songId，本地按 歌名|歌手；并预加载下一首 */
+    var lyricCache = {};
+    function cacheKey(it) {
+        if (!it) return '';
+        return it.local ? ('l:' + (it.title || '') + '|' + (it.artist || ''))
+                        : ('o:' + (it.id || ''));
+    }
+    function lyricUrl(it) {
+        if (!it) return '';
+        if (it.local) {
+            return 'music_api.php?action=lyric_local&title=' + encodeURIComponent(it.title || '') +
+                   '&artist=' + encodeURIComponent(it.artist || '');
+        }
+        return 'music_api.php?action=lyric&platform=' + encodeURIComponent(MODE_PLATFORM) +
+               '&songId=' + encodeURIComponent(it.id || '');
+    }
+    function fetchLyric(it) {
+        var key = cacheKey(it);
+        if (!key) return Promise.resolve([]);
+        if (lyricCache[key]) return Promise.resolve(lyricCache[key]);
+        return fetch(lyricUrl(it), { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var lines = (d && d.ok && d.lyric) ? parseLrc(d.lyric) : [];
+                lyricCache[key] = lines;
+                return lines;
+            })
+            .catch(function () {
+                lyricCache[key] = [];
+                return [];
+            });
+    }
+    function prefetchLyrics(i) {
+        if (i < 0 || i >= n) return;
+        if (cacheKey(queue[i])) { fetchLyric(queue[i]); }
+    }
+
     var lyrics = [];
     function showLyrics() {
-        if (!lyrics.length) { if (lyricBar) lyricBar.classList.remove('is-visible'); return; }
+        if (!lyricBar || lyricsOff) return;
+        if (!lyrics.length) { lyricBar.classList.remove('is-visible'); return; }
         var now = audio.currentTime || 0;
         var i = -1;
         for (var k = 0; k < lyrics.length; k++) {
-            if (lyrics[k].time <= now + 0.25) i = k; else break;
+            if (lyrics[k].time <= now + 0.12) i = k; else break;
         }
         if (i === lastLyricIdx) return;
         lastLyricIdx = i;
-        if (lyricBar) {
-            lyricBar.innerHTML = '';
-            var lines = [i - 1, i, i + 1];
-            lines.forEach(function (li, pos) {
-                if (li < 0 || li >= lyrics.length) return;
-                var d = document.createElement('div');
-                d.className = 'lyric-line' + (pos === 1 ? ' is-active' : '');
-                d.textContent = lyrics[li].text;
-                lyricBar.appendChild(d);
-            });
-            lyricBar.classList.toggle('is-visible', i >= 0);
-        }
+        lyricBar.innerHTML = '';
+        [i - 1, i, i + 1].forEach(function (li, pos) {
+            if (li < 0 || li >= lyrics.length) return;
+            var d = document.createElement('div');
+            d.className = 'lyric-line' + (pos === 1 ? ' is-active' : '');
+            d.textContent = lyrics[li].text;
+            lyricBar.appendChild(d);
+        });
+        lyricBar.classList.toggle('is-visible', i >= 0);
     }
     function loadLyrics(it) {
         lyrics = [];
         lastLyricIdx = -1;
-        if (lyricBar) { lyricBar.innerHTML = ''; lyricBar.classList.remove('is-visible'); }
+        if (lyricBar) lyricBar.innerHTML = '';
         if (!it) return;
-
-        var url;
-        if (it.local) {
-            url = 'music_api.php?action=lyric_local&title=' + encodeURIComponent(it.title || '') +
-                  '&artist=' + encodeURIComponent(it.artist || '');
-        } else {
-            url = 'music_api.php?action=lyric&platform=' + encodeURIComponent(MODE_PLATFORM) +
-                  '&songId=' + encodeURIComponent(it.id || '');
+        var key = cacheKey(it);
+        if (lyricCache[key]) {
+            lyrics = lyricCache[key];
+            lastLyricIdx = -1;
+            showLyrics();
         }
-        fetch(url, { headers: { 'Accept': 'application/json' } })
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-                if (!d || !d.ok || !d.lyric) return;
-                lyrics = parseLrc(d.lyric);
-                lastLyricIdx = -1;
-                showLyrics();
-            })
-            .catch(function () {});
+        fetchLyric(it).then(function (lines) {
+            if (cacheKey(it) !== key) return;   // 已经切歌
+            lyrics = lines;
+            lastLyricIdx = -1;
+            showLyrics();
+        });
     }
+
+    // 用 requestAnimationFrame 驱动，比 timeupdate（约 4Hz）灵敏得多
+    var rafId = null;
+    function tick() {
+        if (!audio.paused) { showLyrics(); }
+        rafId = requestAnimationFrame(tick);
+    }
+    rafId = requestAnimationFrame(tick);
 
     /* ---------- 曲目切换 ---------- */
     function loadTrack(i, autoplay) {
@@ -302,6 +427,7 @@ function music_player_html(): string
         render();
         renderList();
         loadLyrics(it);
+        prefetchLyrics(idx + 1);
         if (autoplay) { intent = 'play'; playNow(); } else { save(); }
     }
 
@@ -428,6 +554,7 @@ function music_player_html(): string
         render();
         renderList();
         loadLyrics(queue[idx]);
+        prefetchLyrics(idx + 1);
         audio.load();
         if (audio.readyState >= 1) onMeta();
     }
@@ -452,6 +579,9 @@ function music_player_html(): string
                 if (titleEl) titleEl.textContent = '在线歌单加载失败';
             });
     }
+
+    initLyricPosition();
+    applyLyricVisibility();
 
     if (MODE === 'online') { bootOnline(); } else { bootLocal(); }
 })();

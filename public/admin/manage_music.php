@@ -6,6 +6,14 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
     exit();
 }
 
+// 先把数据库接上，后面的设置保存与列表都要用
+if (!file_exists(SQL_CONFIG)) {
+    header('Location: ../install.php');
+    exit;
+}
+require SQL_CONFIG;
+ensure_schema($conn);
+
 // 保存音乐来源设置
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_music'])) {
     csrf_verify();
@@ -90,8 +98,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_music'])) {
     csrf_verify();
     $musicId = $_POST['music_id'];
 
-    require SQL_CONFIG;
-ensure_schema($conn);
 
     // 查询音乐路径
     $sql = "SELECT music_path FROM music WHERE id = ?";
@@ -129,8 +135,6 @@ ensure_schema($conn);
     exit();
 }
 
-require SQL_CONFIG;
-ensure_schema($conn);
 $sql = "SELECT * FROM music";
 $result = $conn->query($sql);
 
