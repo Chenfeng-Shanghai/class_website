@@ -48,8 +48,11 @@ function theme_toggle_html(): string
 
 function music_player_html(): string
 {
+    $source = music_source();
     $tracks = music_tracks_url();
-    if (!$tracks) {
+
+    // 在线模式即使没有本地文件也要显示播放器
+    if ($source === 'local' && !$tracks) {
         return '';
     }
 
@@ -60,16 +63,13 @@ function music_player_html(): string
     $iconPause = '<svg class="mp-icon mp-pause" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.8" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/><rect x="13.4" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/></svg>';
     $iconPrev  = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="5" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M18.6 5.5v13L9.2 12z" fill="currentColor"/></svg>';
     $iconNext  = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="16.6" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M5.4 5.5v13L14.8 12z" fill="currentColor"/></svg>';
+    $iconList  = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 
-    $controls = '<div class="music-controls">';
-    if ($count > 1) {
-        $controls .= '<button class="music-nav" id="musicPrev" type="button" title="上一首" aria-label="上一首">' . $iconPrev . '</button>';
-    }
-    $controls .= '<button class="music-toggle" id="musicToggle" type="button" title="播放 / 暂停" aria-label="播放 / 暂停">' . $iconPlay . $iconPause . '</button>';
-    if ($count > 1) {
-        $controls .= '<button class="music-nav" id="musicNext" type="button" title="下一首" aria-label="下一首">' . $iconNext . '</button>';
-    }
-    $controls .= '</div>';
+    $controls = '<div class="music-controls">'
+        . '<button class="music-nav" id="musicPrev" type="button" title="上一首" aria-label="上一首">' . $iconPrev . '</button>'
+        . '<button class="music-toggle" id="musicToggle" type="button" title="播放 / 暂停" aria-label="播放 / 暂停">' . $iconPlay . $iconPause . '</button>'
+        . '<button class="music-nav" id="musicNext" type="button" title="下一首" aria-label="下一首">' . $iconNext . '</button>'
+        . '</div>';
 
     $bar = '<div class="music-bar" id="musicBar" role="slider" tabindex="0" aria-label="播放进度"'
         . ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'
@@ -79,12 +79,14 @@ function music_player_html(): string
 
     $times = '<div class="music-times"><span id="musicCur">0:00</span><span id="musicDur">0:00</span></div>';
 
+    $extra = '<div class="music-actions">'
+        . '<button type="button" class="music-list-btn" id="musicListBtn" title="歌单">' . $iconList . '<span>歌单</span></button>'
+        . '</div>'
+        . '<div class="music-list hidden" id="musicList"></div>';
+
     $script = <<<'JS'
 <script>
 (function () {
-    var tracks = window.MUSIC_TRACKS || [];
-    if (!tracks.length) return;
-
     var audio   = document.getElementById('bgMusic');
     var player  = document.getElementById('musicPlayer');
     var fab     = document.getElementById('musicFab');
@@ -99,16 +101,23 @@ function music_player_html(): string
     var curEl   = document.getElementById('musicCur');
     var durEl   = document.getElementById('musicDur');
     var titleEl = document.getElementById('musicTitle');
-    if (!audio || !btn || !player) return;
+    var listBtn = document.getElementById('musicListBtn');
+    var listEl  = document.getElementById('musicList');
+    var lyricBar= document.getElementById('lyricsBar');
+    if (!audio || !btn) return;
 
     var RING_LEN = 2 * Math.PI * 20;
     var KEY = 'classsite:bgm';
     var saved = { idx: 0, time: 0, intent: '' };
     try { saved = Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 
-    var n = tracks.length;
+    var MODE = window.MUSIC_MODE || 'local';
+    var queue = [];            // [{src,title,artist,songId,cover,local}]
+    var n = 0;
+    var idx = 0;
     var intent = saved.intent || '';
-    var idx = (Number.isInteger(saved.idx) && saved.idx >= 0 && saved.idx < n) ? saved.idx : 0;
+    var lastLyricIdx = -1;
+    var lyricTimer = null;
 
     /* ---------- 展开 / 折叠 ---------- */
     function openPanel() {
@@ -130,19 +139,20 @@ function music_player_html(): string
     document.addEventListener('click', function (e) {
         if (player.classList.contains('is-open') && !player.contains(e.target)) closePanel();
     });
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closePanel();
-    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePanel(); });
 
     /* ---------- 工具 ---------- */
-    function trackName(i) {
-        var name = decodeURIComponent((tracks[i] || '').split('/').pop() || '');
-        return name.replace(/\.[^.]+$/, '').replace(/_/g, ' ') || '背景音乐';
-    }
     function fmt(sec) {
         sec = Math.max(0, Math.floor(sec || 0));
         var m = Math.floor(sec / 60), s = sec % 60;
         return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    function trackName(i) {
+        var it = queue[i];
+        if (!it) return '背景音乐';
+        if (it.title) return it.artist ? it.title + ' - ' + it.artist : it.title;
+        var name = decodeURIComponent((it.src || '').split('/').pop() || '');
+        return name.replace(/\.[^.]+$/, '').replace(/_/g, ' ') || '背景音乐';
     }
     function sync() {
         var playing = !audio.paused;
@@ -184,16 +194,118 @@ function music_player_html(): string
                            .catch(function () { markBlocked(); });
     }
 
+    /* ---------- 歌单 ---------- */
+    function renderList() {
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        queue.forEach(function (it, i) {
+            var row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'music-list-item' + (i === idx ? ' is-current' : '');
+            var num = document.createElement('span');
+            num.className = 'music-list-num';
+            num.textContent = i + 1;
+            var name = document.createElement('span');
+            name.className = 'music-list-name';
+            name.textContent = trackName(i);
+            row.appendChild(num);
+            row.appendChild(name);
+            row.addEventListener('click', function (e) {
+                e.stopPropagation();
+                loadTrack(i, true);
+            });
+            listEl.appendChild(row);
+        });
+    }
+    if (listBtn && listEl) {
+        listBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            listEl.classList.toggle('hidden');
+            if (!listEl.classList.contains('hidden')) {
+                renderList();
+                var cur = listEl.querySelector('.is-current');
+                if (cur) cur.scrollIntoView({ block: 'center' });
+            }
+        });
+    }
+
+    /* ---------- 歌词 ---------- */
+    function parseLrc(text) {
+        var out = [];
+        (text || '').split('\n').forEach(function (line) {
+            var m = line.match(/\[(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?\]/);
+            if (!m) return;
+            var t = parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) / (m[3].length === 3 ? 1000 : 100) : 0);
+            var txt = line.replace(/\[[^\]]*\]/g, '').trim();
+            if (txt) out.push({ time: t, text: txt });
+        });
+        out.sort(function (a, b) { return a.time - b.time; });
+        return out;
+    }
+
+    var lyrics = [];
+    function showLyrics() {
+        if (!lyrics.length) { if (lyricBar) lyricBar.classList.remove('is-visible'); return; }
+        var now = audio.currentTime || 0;
+        var i = -1;
+        for (var k = 0; k < lyrics.length; k++) {
+            if (lyrics[k].time <= now + 0.25) i = k; else break;
+        }
+        if (i === lastLyricIdx) return;
+        lastLyricIdx = i;
+        if (lyricBar) {
+            lyricBar.innerHTML = '';
+            var lines = [i - 1, i, i + 1];
+            lines.forEach(function (li, pos) {
+                if (li < 0 || li >= lyrics.length) return;
+                var d = document.createElement('div');
+                d.className = 'lyric-line' + (pos === 1 ? ' is-active' : '');
+                d.textContent = lyrics[li].text;
+                lyricBar.appendChild(d);
+            });
+            lyricBar.classList.toggle('is-visible', i >= 0);
+        }
+    }
+    function loadLyrics(it) {
+        lyrics = [];
+        lastLyricIdx = -1;
+        if (lyricBar) { lyricBar.innerHTML = ''; lyricBar.classList.remove('is-visible'); }
+        if (!it) return;
+
+        var url;
+        if (it.local) {
+            url = 'music_api.php?action=lyric_local&title=' + encodeURIComponent(it.title || '') +
+                  '&artist=' + encodeURIComponent(it.artist || '');
+        } else {
+            url = 'music_api.php?action=lyric&platform=' + encodeURIComponent(MODE_PLATFORM) +
+                  '&songId=' + encodeURIComponent(it.id || '');
+        }
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d || !d.ok || !d.lyric) return;
+                lyrics = parseLrc(d.lyric);
+                lastLyricIdx = -1;
+                showLyrics();
+            })
+            .catch(function () {});
+    }
+
     /* ---------- 曲目切换 ---------- */
     function loadTrack(i, autoplay) {
+        if (!n) return;
         idx = ((i % n) + n) % n;
-        audio.src = tracks[idx];
+        var it = queue[idx];
+        audio.src = it.src;
         audio.load();
         if (titleEl) titleEl.textContent = trackName(idx);
         render();
+        renderList();
+        loadLyrics(it);
         if (autoplay) { intent = 'play'; playNow(); } else { save(); }
     }
-    audio.loop = (n === 1);
+
+    audio.loop = false;
 
     /* ---------- 进度条 ---------- */
     function seekToRatio(ratio) {
@@ -223,7 +335,7 @@ function music_player_html(): string
         });
     }
 
-    /* ---------- 元数据就绪 ---------- */
+    /* ---------- 事件 ---------- */
     var metaDone = false;
     function onMeta() {
         if (metaDone) return;
@@ -241,13 +353,14 @@ function music_player_html(): string
     var lastSec = -1;
     audio.addEventListener('timeupdate', function () {
         render();
+        showLyrics();
         var sec = Math.floor(audio.currentTime);
         if (sec !== lastSec) { lastSec = sec; save(); }
     });
     audio.addEventListener('play', sync);
     audio.addEventListener('pause', sync);
     audio.addEventListener('durationchange', render);
-    audio.addEventListener('ended', function () { if (n > 1) loadTrack(idx + 1, true); });
+    audio.addEventListener('ended', function () { if (n > 1) { metaDone = false; loadTrack(idx + 1, true); } });
 
     window.addEventListener('pagehide', save);
     window.addEventListener('beforeunload', save);
@@ -255,14 +368,13 @@ function music_player_html(): string
         if (document.visibilityState === 'hidden') save();
     });
 
-    /* ---------- 控件 ---------- */
     btn.addEventListener('click', function (e) {
         e.stopPropagation();
         if (audio.paused) { intent = 'play'; playNow(); }
         else { intent = 'pause'; audio.pause(); save(); }
     });
-    if (prevBtn) prevBtn.addEventListener('click', function (e) { e.stopPropagation(); loadTrack(idx - 1, true); });
-    if (nextBtn) nextBtn.addEventListener('click', function (e) { e.stopPropagation(); loadTrack(idx + 1, true); });
+    if (prevBtn) prevBtn.addEventListener('click', function (e) { e.stopPropagation(); metaDone = false; loadTrack(idx - 1, true); });
+    if (nextBtn) nextBtn.addEventListener('click', function (e) { e.stopPropagation(); metaDone = false; loadTrack(idx + 1, true); });
 
     function resume() {
         if (!blocked) return;
@@ -273,18 +385,87 @@ function music_player_html(): string
         window.addEventListener(ev, resume, { passive: true });
     });
 
-    /* ---------- 初始化 ---------- */
-    if (ring) ring.style.strokeDasharray = String(RING_LEN);
-    audio.src = tracks[idx];
-    if (titleEl) titleEl.textContent = trackName(idx);
-    audio.load();
-    render();
+    /* ---------- 启动 ---------- */
+    var MODE_PLATFORM = window.MUSIC_PLATFORM || 'netease';
+
+    function bootLocal() {
+        queue = (window.MUSIC_TRACKS || []).map(function (src) {
+            // 文件名通常是「歌手 - 歌名.mp3」，拆出来才能匹配在线歌词
+            var name = decodeURIComponent((src || '').split('/').pop() || '')
+                .replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+            var title = name, artist = '';
+            var parts = name.split(' - ');
+            if (parts.length >= 2) {
+                artist = parts[0].trim();
+                title  = parts.slice(1).join(' - ').trim();
+            }
+            return { src: src, local: true, title: title, artist: artist, id: '' };
+        });
+        n = queue.length;
+        if (!n) return;
+        if (saved.idx >= 0 && saved.idx < n) idx = saved.idx; else idx = 0;
+        audio.src = queue[idx].src;
+        if (titleEl) titleEl.textContent = trackName(idx);
+        render();
+        if (audio.readyState >= 1) onMeta();
+        audio.load();
+        loadLyrics(queue[idx]);
+    }
+
+    var CLIST = 'classsite:online-list';
+    function applyOnline(d) {
+        if (!d || !d.ok || !d.songs || !d.songs.length) {
+            if (titleEl) titleEl.textContent = '在线歌单为空';
+            return;
+        }
+        queue = d.songs.map(function (s) {
+                    return { src: s.src, title: s.title, artist: s.artist, id: s.id, cover: s.cover, local: false };
+        });
+        n = queue.length;
+        idx = (saved.idx >= 0 && saved.idx < n) ? saved.idx : 0;
+        audio.src = queue[idx].src;
+        if (titleEl) titleEl.textContent = trackName(idx);
+        render();
+        renderList();
+        loadLyrics(queue[idx]);
+        audio.load();
+        if (audio.readyState >= 1) onMeta();
+    }
+
+    function bootOnline() {
+        // 同一会话内复用歌单，避免每次翻页都拉 200 首
+        try {
+            var cached = JSON.parse(sessionStorage.getItem(CLIST) || 'null');
+            if (cached && (Date.now() - cached.t) < 600000 && cached.d && cached.d.songs) {
+                applyOnline(cached.d);
+                return;
+            }
+        } catch (e) {}
+
+        fetch('music_api.php?action=list', { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                try { sessionStorage.setItem(CLIST, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+                applyOnline(d);
+            })
+            .catch(function () {
+                if (titleEl) titleEl.textContent = '在线歌单加载失败';
+            });
+    }
+
+    if (MODE === 'online') { bootOnline(); } else { bootLocal(); }
 })();
 </script>
 JS;
 
+    $dataScript = '<script>'
+        . 'window.MUSIC_MODE = ' . json_encode($source) . ';'
+        . 'window.MUSIC_TRACKS = ' . $json . ';'
+        . 'window.MUSIC_PLATFORM = ' . json_encode(online_music_config()['platform']) . ';'
+        . '</script>';
+
     return '<audio id="bgMusic" preload="auto"></audio>'
-        . '<div class="music-player is-collapsed" id="musicPlayer" data-count="' . $count . '">'
+        . '<div class="music-player is-collapsed" id="musicPlayer" data-count="' . $count . '" data-mode="' . e($source) . '">'
         .   '<button class="music-fab" id="musicFab" type="button" aria-expanded="false" aria-label="打开播放器" title="打开播放器">'
         .     '<svg class="music-ring" viewBox="0 0 44 44" aria-hidden="true">'
         .       '<circle class="music-ring-bg" cx="22" cy="22" r="20"></circle>'
@@ -297,9 +478,11 @@ JS;
         .     $controls
         .     $bar
         .     $times
+        .     $extra
         .   '</div>'
         . '</div>'
-        . '<script>var MUSIC_TRACKS = ' . $json . ';</script>'
+        . '<div class="lyrics-bar" id="lyricsBar" aria-live="polite"></div>'
+        . $dataScript
         . $script;
 }
 

@@ -32,6 +32,13 @@ function settings_defaults(): array
         'smtp_from_email' => '',   // 发件地址
         'smtp_from_name'  => '',
 
+        // 音乐来源：local（本站文件） | online（在线歌单）
+        'music_source'    => 'local',
+        'music_platform'  => 'netease',
+        'music_api_type'  => 'top',
+        'music_api_id'    => '3778678',
+        'music_local_lyric' => '1',
+
         // 上传限制（MB），照片与视频分开
         'upload_photo_max_mb' => '15',
         'upload_video_max_mb' => '100',
@@ -258,4 +265,21 @@ function ui_theme(): string
 {
     $v = setting('ui_theme', 'default');
     return in_array($v, ['default', 'apple'], true) ? $v : 'default';
+}
+
+/** 音乐来源：local | online */
+function music_source(): string
+{
+    $v = setting('music_source', 'local');
+    return in_array($v, ['local', 'online'], true) ? $v : 'local';
+}
+
+/** 当前在线歌单配置 */
+function online_music_config(): array
+{
+    return [
+        'platform' => setting('music_platform', 'netease'),
+        'type'     => setting('music_api_type', 'top'),
+        'id'       => setting('music_api_id', '3778678'),
+    ];
 }

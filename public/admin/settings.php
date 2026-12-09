@@ -43,6 +43,21 @@ if (is_post()) {
             delete_uploaded($current['site_logo']);
             settings_save(['site_logo' => '']);
             flash('Logo 已移除。');
+        } elseif ($action === 'save_music') {
+            $platform = post('music_platform') === 'qq' ? 'qq' : 'netease';
+            $type     = post('music_api_type') === 'playlist' ? 'playlist' : 'top';
+            $apiId    = preg_replace('/[^0-9]/', '', post('music_api_id'));
+            if ($apiId === '') {
+                $apiId = $platform === 'qq' ? '26' : '3778678';
+            }
+            settings_save([
+                'music_source'      => post('music_source') === 'online' ? 'online' : 'local',
+                'music_platform'    => $platform,
+                'music_api_type'    => $type,
+                'music_api_id'      => $apiId,
+                'music_local_lyric' => post('music_local_lyric') === '1' ? '1' : '0',
+            ]);
+            flash('音乐设置已保存。');
         } elseif ($action === 'save_upload') {
             settings_save([
                 'upload_photo_max_mb' => (string) max(1, min(500, (int) post('upload_photo_max_mb', '15'))),
@@ -161,6 +176,58 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
             <p class="hint">建议正方形 PNG，尺寸 128×128 以上，不超过 3 MB。留空时用站点名首字代替。</p>
         </div>
     </div>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">背景音乐</h2>
+    <p class="hint">
+        可选「本站文件」或「在线歌单」。在线歌单来自 XF 音乐接口，支持网易云音乐与 QQ 音乐，
+        可播放榜单（热歌榜等）或任意公开歌单；播放器与歌单、歌词均由本站渲染。
+    </p>
+    <form method="post" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save_music">
+        <div class="form-grid">
+            <label class="field">
+                <span>音乐来源</span>
+                <select name="music_source" id="musicSource">
+                    <option value="local"  <?= $current['music_source'] === 'online' ? '' : 'selected' ?>>本站上传的文件</option>
+                    <option value="online" <?= $current['music_source'] === 'online' ? 'selected' : '' ?>>在线歌单</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>音乐平台</span>
+                <select name="music_platform" id="musicPlatform">
+                    <?php foreach (online_music_platforms() as $k => $v): ?>
+                        <option value="<?= e($k) ?>" <?= $current['music_platform'] === $k ? 'selected' : '' ?>><?= e($v) ?></option>
+                    <?php endforeach ?>
+                </select>
+            </label>
+        </div>
+        <div class="form-grid">
+            <label class="field">
+                <span>歌单类型</span>
+                <select name="music_api_type" id="musicType">
+                    <option value="top" <?= $current['music_api_type'] === 'playlist' ? '' : 'selected' ?>>歌榜（热歌榜等）</option>
+                    <option value="playlist" <?= $current['music_api_type'] === 'playlist' ? 'selected' : '' ?>>用户歌单</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>歌单 / 榜单 ID</span>
+                <input type="text" name="music_api_id" id="musicApiId" value="<?= e($current['music_api_id']) ?>"
+                       placeholder="网易云：3778678，QQ：26">
+            </label>
+        </div>
+        <label class="field field-check">
+            <input type="checkbox" name="music_local_lyric" value="1" <?= $current['music_local_lyric'] === '1' ? 'checked' : '' ?>>
+            <span>本站文件也自动匹配在线歌词</span>
+        </label>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存音乐设置</button>
+            <button type="button" class="btn" id="musicPreviewBtn">预览歌单</button>
+        </div>
+        <p class="hint" id="musicPreview">网易云热门榜单：3778678 热歌榜 · 19723756 飙升榜 · 2884035 原创榜 · 3779629 新歌榜；QQ 音乐：26 热歌榜。</p>
+    </form>
 </section>
 
 <section class="panel">
@@ -331,4 +398,29 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
     </form>
 </section>
 
+<script>
+(function () {
+    var btn = document.getElementById('musicPreviewBtn');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+        var out = document.getElementById('musicPreview');
+        var p = document.getElementById('musicPlatform').value;
+        var ty = document.getElementById('musicType').value;
+        var id = document.getElementById('musicApiId').value.trim();
+        out.textContent = '正在拉取…';
+        fetch('../music_api.php?action=list&platform=' + encodeURIComponent(p) +
+              '&type=' + encodeURIComponent(ty) + '&id=' + encodeURIComponent(id))
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.ok) { out.textContent = '拉取失败：' + (d.error || '未知错误'); return; }
+                if (!d.count) { out.textContent = '歌单为空，请检查平台与 ID。'; return; }
+                var names = d.songs.slice(0, 5).map(function (s, i) {
+                    return (i + 1) + '. ' + s.title + (s.artist ? ' - ' + s.artist : '');
+                });
+                out.textContent = '共 ' + d.count + ' 首：' + names.join('；') + (d.count > 5 ? ' …' : '');
+            })
+            .catch(function () { out.textContent = '拉取失败，请检查网络或接口。'; });
+    });
+})();
+</script>
 <?php admin_footer(); ?>

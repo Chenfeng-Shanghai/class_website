@@ -1419,3 +1419,122 @@ body.admin-body .theme-toggle { left: 260px; }
     color: var(--text-faint);
 }
 .upload-links a { color: var(--accent); }
+
+/* ---------- 31. 播放器：歌单与歌词 ---------- */
+.music-player[data-mode="online"] .music-panel { width: 300px; }
+
+.music-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 2px;
+}
+.music-list-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: color .16s var(--ease), border-color .16s var(--ease), background .16s var(--ease);
+}
+.music-list-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-soft); }
+
+.music-list {
+    max-height: 230px;
+    overflow-y: auto;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    scrollbar-width: thin;
+}
+.music-list.hidden { display: none; }
+.music-list-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background .14s var(--ease), color .14s var(--ease);
+}
+.music-list-item:hover { background: var(--bg-soft); color: var(--text); }
+.music-list-item.is-current { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.music-list-num {
+    flex: none;
+    width: 20px;
+    text-align: right;
+    font-size: 0.72rem;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+}
+.music-list-item.is-current .music-list-num { color: var(--accent); }
+.music-list-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 歌词条 */
+.lyrics-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%) translateY(8px);
+    width: min(660px, 82vw);
+    z-index: 55;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .35s var(--ease), transform .35s var(--ease);
+    text-align: center;
+    padding: 10px 16px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--bg-elevated) 78%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px -18px rgba(16, 24, 40, .5);
+}
+.lyrics-bar.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+.lyric-line {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text-faint);
+    opacity: .55;
+    transition: opacity .25s var(--ease), transform .25s var(--ease);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lyric-line.is-active {
+    font-size: 1.02rem;
+    font-weight: 650;
+    color: var(--text);
+    opacity: 1;
+    animation: lyric-pop .42s var(--ease);
+}
+@keyframes lyric-pop {
+    0%   { transform: scale(.94); opacity: .2; }
+    60%  { transform: scale(1.04); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 720px) {
+    .lyrics-bar { width: 92vw; bottom: 58px; padding: 8px 12px; }
+    .lyric-line { font-size: 0.78rem; }
+    .lyric-line.is-active { font-size: 0.94rem; }
+    .music-list { max-height: 190px; }
+}
