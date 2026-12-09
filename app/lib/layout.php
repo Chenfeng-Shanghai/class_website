@@ -267,27 +267,45 @@ function music_player_html(): string
     }
 
     // 歌词条位置：默认贴着页脚上方，长按可拖动
+    function currentPos() {
+        return {
+            left: parseFloat(getComputedStyle(lyricBar).left) || 0,
+            bottom: parseFloat(getComputedStyle(lyricBar).bottom) || 0
+        };
+    }
+    function applyPos(pos) {
+        var w = lyricBar.offsetWidth || 0;
+        var h = lyricBar.offsetHeight || 0;
+        var maxLeft = Math.max(0, window.innerWidth - w);
+        var maxBottom = Math.max(0, window.innerHeight - h);
+        lyricBar.style.left = Math.min(maxLeft, Math.max(0, pos.left)) + 'px';
+        lyricBar.style.bottom = Math.min(maxBottom, Math.max(0, pos.bottom)) + 'px';
+    }
     function initLyricPosition() {
         if (!lyricBar) return;
         var saved = null;
-        try { saved = localStorage.getItem(LYRIC_POS); } catch (e) {}
-        if (saved !== null && saved !== '') {
-            lyricBar.style.bottom = saved + 'px';
+        try { saved = JSON.parse(localStorage.getItem(LYRIC_POS) || 'null'); } catch (e) {}
+        if (saved && typeof saved.left === 'number' && typeof saved.bottom === 'number') {
+            applyPos(saved);
             return;
         }
-        // 默认整条贴底（与页脚同宽），拖动过则恢复用户位置
-        lyricBar.style.bottom = (saved !== null && saved !== '') ? (parseFloat(saved) || 0) + 'px' : '16px';
+        // 默认水平居中、贴底
+        var w = lyricBar.offsetWidth || 0;
+        applyPos({ left: Math.max(0, (window.innerWidth - w) / 2), bottom: 16 });
     }
 
     if (lyricBar) {
         lyricBar.style.pointerEvents = 'auto';
         var holdTimer = null, dragging = false;
-        var startY = 0, startBottom = 0;
+        var startX = 0, startY = 0, startLeft = 0, startBottom = 0;
 
         lyricBar.addEventListener('pointerdown', function (e) {
             if (lyricsOff) return;
+            var p0 = currentPos();
+            startX = e.clientX;
             startY = e.clientY;
-            startBottom = parseFloat(getComputedStyle(lyricBar).bottom) || 0;
+            startLeft = p0.left;
+            startBottom = p0.bottom;
             holdTimer = setTimeout(function () {
                 dragging = true;
                 lyricBar.classList.add('is-dragging');
@@ -296,17 +314,18 @@ function music_player_html(): string
         });
         lyricBar.addEventListener('pointermove', function (e) {
             if (!dragging) return;
-            var next = startBottom + (startY - e.clientY);
-            var maxBottom = window.innerHeight - lyricBar.offsetHeight - 8;
-            next = Math.max(0, Math.min(maxBottom, next));
-            lyricBar.style.bottom = next + 'px';
+            applyPos({
+                left: startLeft + (e.clientX - startX),
+                bottom: startBottom + (startY - e.clientY)
+            });
         });
         function endDrag() {
             if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
             if (dragging) {
                 dragging = false;
                 lyricBar.classList.remove('is-dragging');
-                try { localStorage.setItem(LYRIC_POS, parseFloat(getComputedStyle(lyricBar).bottom) || 0); } catch (e) {}
+                var pp = currentPos();
+                try { localStorage.setItem(LYRIC_POS, JSON.stringify({ left: Math.round(pp.left), bottom: Math.round(pp.bottom) })); } catch (e) {}
             }
         }
         lyricBar.addEventListener('pointerup', endDrag);
@@ -582,6 +601,9 @@ function music_player_html(): string
 
     initLyricPosition();
     applyLyricVisibility();
+    window.addEventListener('resize', function () {
+        if (lyricBar) applyPos(currentPos());
+    });
 
     if (MODE === 'online') { bootOnline(); } else { bootLocal(); }
 })();
