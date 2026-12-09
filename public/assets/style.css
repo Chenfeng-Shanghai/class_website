@@ -916,13 +916,22 @@ body.page-inner > .site-footer, body.page-home > .site-footer { margin-top: auto
    ========================================================================== */
 .site-footer {
     border-top: 1px solid var(--border);
-    margin-top: 56px;
-    padding: 26px 0;
+    margin-top: 32px;
+    padding: 12px 0;
     background: var(--bg-elevated);
 }
-.site-footer-inner { width: min(1120px, 100% - 40px); margin: 0 auto; text-align: center; }
-.site-footer-text { margin: 0 0 4px; font-size: 0.88rem; color: var(--text-muted); }
-.site-footer-meta { margin: 0; font-size: 0.76rem; color: var(--text-faint); }
+.site-footer-inner {
+    width: min(1120px, 100% - 40px);
+    margin: 0 auto;
+    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 14px;
+}
+.site-footer-text { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
+.site-footer-meta { margin: 0; font-size: 0.72rem; color: var(--text-faint); }
 
 /* ==========================================================================
    24. 旧版容器（登录 / 找回密码）

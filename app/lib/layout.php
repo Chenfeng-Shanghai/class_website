@@ -281,17 +281,28 @@ function music_player_html(): string
         lyricBar.style.left = Math.min(maxLeft, Math.max(0, pos.left)) + 'px';
         lyricBar.style.bottom = Math.min(maxBottom, Math.max(0, pos.bottom)) + 'px';
     }
+    var lyricUserMoved = false;
+
+    // 页脚高度 + 间距，作为默认底部位置（不遮住页脚）
+    function footerTopOffset() {
+        var f = document.querySelector('.site-footer') || document.querySelector('footer');
+        var h = f ? f.offsetHeight : 0;
+        return (h > 0 ? h + 10 : 16);
+    }
+    function defaultLyricPos() {
+        var w = lyricBar.offsetWidth || 0;
+        return { left: Math.max(0, (window.innerWidth - w) / 2), bottom: footerTopOffset() };
+    }
     function initLyricPosition() {
         if (!lyricBar) return;
         var saved = null;
         try { saved = JSON.parse(localStorage.getItem(LYRIC_POS) || 'null'); } catch (e) {}
         if (saved && typeof saved.left === 'number' && typeof saved.bottom === 'number') {
+            lyricUserMoved = true;
             applyPos(saved);
             return;
         }
-        // 默认水平居中、贴底
-        var w = lyricBar.offsetWidth || 0;
-        applyPos({ left: Math.max(0, (window.innerWidth - w) / 2), bottom: 16 });
+        applyPos(defaultLyricPos());
     }
 
     if (lyricBar) {
@@ -323,6 +334,7 @@ function music_player_html(): string
             if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
             if (dragging) {
                 dragging = false;
+                lyricUserMoved = true;
                 lyricBar.classList.remove('is-dragging');
                 var pp = currentPos();
                 try { localStorage.setItem(LYRIC_POS, JSON.stringify({ left: Math.round(pp.left), bottom: Math.round(pp.bottom) })); } catch (e) {}
@@ -601,9 +613,18 @@ function music_player_html(): string
 
     initLyricPosition();
     applyLyricVisibility();
-    window.addEventListener('resize', function () {
-        if (lyricBar) applyPos(currentPos());
-    });
+
+    function relayoutLyrics() {
+        if (!lyricBar) return;
+        applyPos(lyricUserMoved ? currentPos() : defaultLyricPos());
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', relayoutLyrics);
+    } else {
+        relayoutLyrics();
+    }
+    window.addEventListener('load', relayoutLyrics);
+    window.addEventListener('resize', relayoutLyrics);
 
     if (MODE === 'online') { bootOnline(); } else { bootLocal(); }
 })();
