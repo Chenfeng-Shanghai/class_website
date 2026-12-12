@@ -62,6 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "用户名和密码不能为空";
     } elseif (login_throttle_blocked($username)) {
         $error = "失败次数过多，请 10 分钟后再试。";
+    } elseif (!turnstile_verify_post()) {
+        $error = "人机验证未通过，请重试。";
     } else {
         $sql = "SELECT * FROM users WHERE username = ? AND is_banned = 0";
         $stmt = $conn->prepare($sql);
@@ -248,6 +250,7 @@ $conn->close();
             <span>密码</span>
             <input type="password" name="password" id="password" autocomplete="current-password" required>
         </label>
+        <?= turnstile_widget() ?>
         <button type="submit" class="btn btn-primary btn-block">
             <?= !empty($pending_bind_notice) ? '登录并绑定' : '登录' ?>
         </button>

@@ -94,6 +94,8 @@ if (is_post() && $regEnabled) {
 
         if (!$emailRegOn) {
             $error = '本站未开启邮箱注册。';
+        } elseif (!turnstile_verify_post()) {
+            $error = '人机验证未通过，请重试。';
         } elseif ($username === '' || $password === '' || $email === '' || $code === '') {
             $error = '请把邮箱、验证码、用户名和密码都填写完整。';
         } elseif (!preg_match('/^[A-Za-z0-9_\x{4e00}-\x{9fa5}]{2,20}$/u', $username)) {
@@ -200,6 +202,7 @@ if (is_post() && $regEnabled) {
                 <span>确认密码</span>
                 <input type="password" name="confirm_password" minlength="6" autocomplete="new-password" required>
             </label>
+            <?= turnstile_widget() ?>
             <button type="submit" name="action" value="register" class="btn btn-primary btn-block">完成注册</button>
         </form>
 

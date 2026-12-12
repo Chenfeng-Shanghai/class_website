@@ -24,6 +24,8 @@ if (is_post()) {
 
     if (login_throttle_blocked($adminUsername)) {
         $error = '失败次数过多，请 10 分钟后再试。';
+    } elseif (!turnstile_verify_post()) {
+        $error = '人机验证未通过，请重试。';
     } else {
         $stmt = $conn->prepare('SELECT id, username, password FROM users WHERE username = ? AND is_admin = 1 LIMIT 1');
         $stmt->bind_param('s', $adminUsername);
@@ -71,6 +73,7 @@ if (is_post()) {
             <span>密码</span>
             <input type="password" name="password" autocomplete="current-password" required>
         </label>
+        <?= turnstile_widget() ?>
         <button type="submit" class="btn btn-primary btn-block">进入后台</button>
     </form>
 

@@ -14,7 +14,7 @@ const SECRET_PREFIX = 'enc:v1:';
 /** 敏感的设置项 */
 function secret_keys(): array
 {
-    return ['smtp_pass', 'oauth_appkey'];
+    return ['smtp_pass', 'oauth_appkey', 'turnstile_secret'];
 }
 
 /** 取得密钥（不存在则生成） */

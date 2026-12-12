@@ -43,6 +43,17 @@ if (is_post()) {
             delete_uploaded($current['site_logo']);
             settings_save(['site_logo' => '']);
             flash('Logo 已移除。');
+        } elseif ($action === 'save_turnstile') {
+            settings_save([
+                'turnstile_enabled'  => post('turnstile_enabled') === '1' ? '1' : '0',
+                'turnstile_site_key' => trim(post('turnstile_site_key')),
+            ]);
+            // 密钥留空表示不修改
+            $secret = (string) ($_POST['turnstile_secret'] ?? '');
+            if ($secret !== '') {
+                settings_save(['turnstile_secret' => $secret]);
+            }
+            flash('人机验证设置已保存。');
         } elseif ($action === 'save_upload') {
             settings_save([
                 'upload_photo_max_mb' => (string) max(1, min(500, (int) post('upload_photo_max_mb', '15'))),
@@ -161,6 +172,43 @@ admin_header('站点设置', '<a class="btn btn-sm" href="../index.php" target="
             <p class="hint">建议正方形 PNG，尺寸 128×128 以上，不超过 3 MB。留空时用站点名首字代替。</p>
         </div>
     </div>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">人机验证</h2>
+    <p class="hint">
+        使用 Cloudflare Turnstile，免费且无需用户点击图形码。到
+        <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noreferrer">Cloudflare 控制台 → Turnstile</a>
+        添加站点后，把「站点密钥」和「密钥」填到这里即可启用。启用后覆盖：
+        前台登录、后台登录、邮箱注册、相册上传、背景音乐上传。
+    </p>
+    <form method="post" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save_turnstile">
+        <label class="field field-check">
+            <input type="checkbox" name="turnstile_enabled" value="1" <?= $current['turnstile_enabled'] === '1' ? 'checked' : '' ?>>
+            <span>开启人机验证</span>
+        </label>
+        <div class="form-grid">
+            <label class="field">
+                <span>站点密钥（Site Key）</span>
+                <input type="text" name="turnstile_site_key" value="<?= e($current['turnstile_site_key']) ?>"
+                       placeholder="0x4AAAAAAA..." autocomplete="off">
+            </label>
+            <label class="field">
+                <span>密钥（Secret Key）</span>
+                <input type="password" name="turnstile_secret" value=""
+                       placeholder="<?= $current['turnstile_secret'] !== '' ? '已设置，留空则不修改' : '粘贴 Secret Key' ?>"
+                       autocomplete="new-password">
+            </label>
+        </div>
+        <p class="hint">
+            当前状态：<?= turnstile_enabled() ? '<strong>已启用</strong>' : '未启用（缺少密钥或未开启开关）' ?>
+        </p>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存人机验证设置</button>
+        </div>
+    </form>
 </section>
 
 <section class="panel">

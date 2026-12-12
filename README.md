@@ -179,6 +179,7 @@
 - SMTP 密码与聚合登录 APPKEY 使用 AES-256-GCM 加密存储，
   密钥在 `app/config/secret.key`（web 根之外，权限 600）
 - 响应头带 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`HSTS`
+- 可选接入 Cloudflare Turnstile 人机验证，覆盖登录、注册与上传入口
 
 ## 密码与安全
 

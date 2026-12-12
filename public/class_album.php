@@ -20,6 +20,11 @@ $maxVideoMb = max(1, (int) setting('upload_video_max_mb', '100'));
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
 
+    if (!turnstile_verify_post()) {
+        echo "<script>alert('人机验证未通过，请重试'); window.location.href='class_album.php';</script>";
+        exit();
+    }
+
     if ($is_guest_album) {
         echo "<script>alert('游客无权上传'); window.location.href='class_album.php';</script>";
         exit();
@@ -122,6 +127,7 @@ $conn->close();
         <?= csrf_field() ?>
         <input type="file" name="file" id="file" accept="image/*,video/*" required>
         <input type="text" name="caption" placeholder="添加描述">
+        <?= turnstile_widget() ?>
         <button type="submit" class="btn btn-primary">上传</button>
     </form>
 

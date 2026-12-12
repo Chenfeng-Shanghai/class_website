@@ -43,6 +43,11 @@ function settings_defaults(): array
         'upload_photo_max_mb' => '15',
         'upload_video_max_mb' => '100',
 
+        // 人机验证（Cloudflare Turnstile）
+        'turnstile_enabled'  => '0',
+        'turnstile_site_key' => '',
+        'turnstile_secret'   => '',
+
         // 界面风格：default | apple
         'ui_theme'        => 'default',
 

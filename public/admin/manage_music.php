@@ -38,6 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_music'])) {
 // 处理音乐上传
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_music'])) {
     csrf_verify();
+    if (!turnstile_verify_post()) {
+        echo "<script>alert('人机验证未通过，请重试'); window.location.href='manage_music.php';</script>";
+        exit();
+    }
 
     $target_dir = APP_PUBLIC . '/music/';
     if (!file_exists($target_dir)) {
@@ -210,6 +214,7 @@ $result = $conn->query($sql);
                 <label for="music">选择音乐文件 (MP3 或 WAV):</label>
                 <input type="file" name="music" id="music" accept=".mp3,.wav" required>
             </div>
+            <?= turnstile_widget() ?>
             <button type="submit" name="upload_music" class="btn btn-primary">上传音乐</button>
         </form>
 

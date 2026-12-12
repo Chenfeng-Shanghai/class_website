@@ -674,6 +674,7 @@ function page_open(string $title, string $bodyClass = 'page-center', string $ass
     }
     echo '<script defer src="' . e($assetPrefix) . 'app.js?v=' . e(asset_version('assets/app.js')) . '"></script>' . "\n";
     echo theme_boot_script() . "\n";
+    echo turnstile_script_tag() . "\n";
     echo '</head>' . "\n";
     echo '<body class="' . e($bodyClass) . '">' . "\n";
     echo theme_toggle_html() . "\n";
@@ -722,6 +723,7 @@ function admin_header(string $title, string $actions = ''): void
     }
     echo '<script defer src="../assets/app.js?v=' . e(asset_version('assets/app.js')) . '"></script>' . "\n";
     echo theme_boot_script() . "\n";
+    echo turnstile_script_tag() . "\n";
     echo '</head>' . "\n";
     echo '<body class="admin-body">' . "\n";
     echo theme_toggle_html() . "\n";
