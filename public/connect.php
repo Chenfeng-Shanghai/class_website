@@ -37,7 +37,7 @@ if (!file_exists(APP_LIB . '/Oauth.class.php')) {
 require_once APP_LIB . '/Oauth.class.php';
 
 $type = isset($_GET['type']) ? (string) $_GET['type'] : 'qq';
-if (!in_array($type, ['qq', 'wx', 'alipay', 'sina'], true)) {
+if (!in_array($type, ['qq', 'wx', 'alipay', 'microsoft'], true)) {
     $type = 'qq';
 }
 
