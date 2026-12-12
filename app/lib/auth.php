@@ -144,3 +144,33 @@ function is_password_locked(string $username): bool
 {
     return in_array($username, protected_users(), true);
 }
+
+/* ---------- 移动端判断（第三方登录跳转用） ---------- */
+
+/** 是否移动端浏览器 */
+function oauth_is_mobile(): bool
+{
+    $ua = strtolower((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    if ($ua === '') {
+        return false;
+    }
+    $keys = ['iphone', 'ipod', 'ipad', 'android', 'mobile', 'harmonyos', 'micromessenger', 'alipayclient', 'weibo'];
+    foreach ($keys as $k) {
+        if (strpos($ua, $k) !== false) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** 给 OAuth 地址补上 display=mobile（QQ / 百度 用这个参数切到 App 授权） */
+function oauth_with_mobile_display(string $url): string
+{
+    if ($url === '') {
+        return $url;
+    }
+    if (preg_match('/[?&]display=[a-z]+/i', $url)) {
+        return preg_replace('/([?&])display=[a-z]+/i', '$1display=mobile', $url);
+    }
+    return $url . (strpos($url, '?') === false ? '?' : '&') . 'display=mobile';
+}

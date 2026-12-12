@@ -281,9 +281,49 @@ if(isset($_GET['code'])){
 } else {
     $Oauth = new Oauth($Oauth_config);
     $arr = $Oauth->login($type);
-    
-    if(isset($arr['code']) && $arr['code']==0){
-        exit("<script>window.location.href='{$arr['url']}';</script>");
+
+    if (isset($arr['code']) && $arr['code'] == 0) {
+        $authUrl = (string) ($arr['url'] ?? '');
+        $isMobile = oauth_is_mobile();
+
+        // 移动端：QQ / 百度 支持 display=mobile，会交给 App 处理授权
+        if ($isMobile && in_array($type, ['qq', 'baidu'], true)) {
+            $authUrl = oauth_with_mobile_display($authUrl);
+        }
+
+        if ($isMobile) {
+            // 移动端给一个「正在打开应用」的过渡页，避免白屏，并提供兜底入口
+            $platformNames = [
+                'qq' => 'QQ', 'wx' => '微信', 'alipay' => '支付宝', 'baidu' => '百度',
+            ];
+            $platform = $platformNames[$type] ?? '第三方';
+            $safeUrl  = htmlspecialchars($authUrl, ENT_QUOTES, 'UTF-8');
+            $safeName = htmlspecialchars($platform, ENT_QUOTES, 'UTF-8');
+            echo '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">'
+                . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                . '<title>正在打开' . $safeName . '</title>'
+                . '<style>body{margin:0;height:100vh;display:grid;place-items:center;'
+                . 'background:#f4f5f9;font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#14161d}'
+                . '.box{text-align:center;padding:28px 24px;max-width:360px}'
+                . '.spin{width:34px;height:34px;margin:0 auto 18px;border:3px solid #d9dbe6;border-top-color:#5b5bd6;border-radius:50%;animation:r .9s linear infinite}'
+                . '@keyframes r{to{transform:rotate(360deg)}}'
+                . 'p{margin:6px 0;color:#5b6478;font-size:.92rem}'
+                . 'a{display:inline-block;margin-top:18px;padding:10px 22px;border-radius:10px;'
+                . 'background:#5b5bd6;color:#fff;text-decoration:none;font-size:.92rem}'
+                . '</style></head><body><div class="box">'
+                . '<div class="spin"></div>'
+                . '<p>正在打开 <strong>' . $safeName . '</strong> 授权…</p>'
+                . ($type === 'wx'
+                        ? '<p>微信授权需要在电脑端扫码完成</p><p>也可以改用 QQ 或百度登录</p>'
+                        : '<p>若没有自动跳转，请点下面的按钮</p>')
+                . '<a href="' . $safeUrl . '">继续前往授权</a>'
+                . '</div>'
+                . '<script>setTimeout(function(){location.href="' . $safeUrl . '";},400);</script>'
+                . '</body></html>';
+            exit;
+        }
+
+        exit("<script>window.location.href='{$authUrl}';</script>");
     } elseif(isset($arr['code'])) {
         exit('登录接口返回：'.$arr['msg']);
     } else {
