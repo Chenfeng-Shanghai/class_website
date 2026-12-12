@@ -26,7 +26,7 @@ if (isset($_SESSION['oauth_pending_bind']) && $_SESSION['oauth_pending_bind'] &&
         'qq' => 'QQ',
         'wx' => '微信',
         'alipay' => '支付宝',
-        'microsoft' => '微软'
+        'baidu' => '百度'
     ];
     
     $platform_name = isset($platform_names[$oauth_type]) ? $platform_names[$oauth_type] : '第三方';

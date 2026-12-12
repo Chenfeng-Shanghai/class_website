@@ -92,7 +92,7 @@ if (isset($_GET['unbind']) && isset($_GET['id'])) {
                                 'qq' => 'Q',
                                 'wx' => '微',
                                 'alipay' => '支',
-                                'microsoft' => 'M'
+                                'baidu' => '百'
                             ];
                             echo isset($icons[$binding['oauth_type']]) ? $icons[$binding['oauth_type']] : '?';
                             ?>
@@ -125,7 +125,7 @@ if (isset($_GET['unbind']) && isset($_GET['id'])) {
                     'qq'     => ['QQ',     '#1EBAFC'],
                     'wx'     => ['微信',   '#07C160'],
                     'alipay' => ['支付宝', '#1677FF'],
-                    'microsoft' => ['微软', '#0078D4'],
+                    'baidu'     => ['百度', '#2932E1'],
                 ];
                 $oauthBound = [];
                 foreach ($bindings as $b) {
